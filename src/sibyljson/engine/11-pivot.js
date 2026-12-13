@@ -665,7 +665,7 @@
         };
       }
 
-      /* --- Measure expression (arithmetic over aggregates) ---------------- */
+      /* --- Measure expression (arithmetic and CONCAT over aggregates) ------ */
 
       parseMeasureRoot(start, end) {
         const cursor = { pos: start, end: end };
@@ -722,8 +722,15 @@
           cursor.pos += 1;
           return { kind: "number", value: token.value };
         }
+        if (token.type === "string") {
+          cursor.pos += 1;
+          return { kind: "string", value: token.value };
+        }
         if ((token.type === "identifier" || token.type === "keyword") && this.sql[token.start] !== "[") {
           const fn = String(token.value).toUpperCase();
+          if (fn === "CONCAT") {
+            return this.parseConcatNode(cursor);
+          }
           if (!PivotEngine.AGGREGATES[fn]) {
             throw new SqlValidationError(
               I18n.t("pivot.validation.unsupportedAggregate", { name: String(token.value) }),
@@ -734,6 +741,48 @@
         }
         this.error(token, "pivot.parse.aggregate");
         return null;
+      }
+
+      /** CONCAT argument of a measure: text and aggregate expressions. Every
+       *  argument is a full measure expression, so COUNT(*), SUM(x), numbers,
+       *  quoted texts, parameters of aggregates and nested CONCAT calls can be
+       *  mixed. */
+      parseConcatNode(cursor) {
+        const nameToken = this.tokens[cursor.pos];
+        cursor.pos += 1;
+        if (!this.isPunct(this.tokens[cursor.pos], "(")) {
+          this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.expected", { expected: "(", found: this.describe(this.tokens[cursor.pos]) });
+        }
+        cursor.pos += 1;
+        if (this.isPunct(this.tokens[cursor.pos], ")")) {
+          throw new SqlValidationError(
+            I18n.t("pivot.validation.concatArity", { count: 0 }),
+            { hint: I18n.t("pivot.validation.concatArityHint") },
+          );
+        }
+        const args = [];
+        while (true) {
+          if (cursor.pos >= cursor.end) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.aggregate");
+          }
+          args.push(this.parseMExpr(cursor));
+          if (this.isPunct(this.tokens[cursor.pos], ",")) {
+            cursor.pos += 1;
+            continue;
+          }
+          break;
+        }
+        if (!this.isPunct(this.tokens[cursor.pos], ")")) {
+          this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.expected", { expected: ")", found: this.describe(this.tokens[cursor.pos]) });
+        }
+        cursor.pos += 1;
+        if (args.length < 1 || args.length > 9) {
+          throw new SqlValidationError(
+            I18n.t("pivot.validation.concatArity", { count: args.length }),
+            { hint: I18n.t("pivot.validation.concatArityHint") },
+          );
+        }
+        return { kind: "concat", args: args };
       }
 
       parseAggregateNode(cursor) {
@@ -1237,6 +1286,10 @@
             return PivotEngine.renderAggregateSql(node);
           case "number":
             return String(node.value);
+          case "string":
+            return SqlParams.sqlLiteral(node.value);
+          case "concat":
+            return `CONCAT(${node.args.map((arg) => PivotEngine.renderMeasureRoot(arg)).join(", ")})`;
           case "negative":
             return `(-${PivotEngine.renderMeasureRoot(node.operand)})`;
           case "binary":
@@ -1385,6 +1438,10 @@
               }
             });
           });
+          return;
+        }
+        if (node.kind === "concat") {
+          node.args.forEach((arg) => PivotEngine.rebind(arg, bound));
           return;
         }
         PivotEngine.rebind(node.left, bound);
@@ -1599,6 +1656,7 @@
           visit(node.left);
           visit(node.right);
           visit(node.operand);
+          (node.args || []).forEach(visit);
         };
         this.ast.values.forEach((measure) => visit(measure.root));
         [this.ast.row, this.ast.col].forEach((axis) => {
@@ -1753,6 +1811,14 @@
         switch (node.kind) {
           case "number":
             return node.value;
+          case "string":
+            return node.value;
+          case "concat": {
+            const values = node.args.map((arg) => this.evalRoot(arg, rows));
+            return values.some((value) => value === null || value === undefined)
+              ? null
+              : values.join("");
+          }
           case "negative": {
             const value = this.evalRoot(node.operand, rows);
             return value === null ? null : -value;

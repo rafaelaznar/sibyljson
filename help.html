@@ -1671,6 +1671,7 @@ DEFAULT FILL NULL_RESULT NULL;</pre>
 <ul>
 <li><code>VALUES</code> admite varias medidas separadas por comas: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>STDDEV</code>, con <code>DISTINCT</code> cuando tiene sentido. <code>COUNT(*)</code> es la única forma con asterisco.</li>
 <li>Una medida puede ser una <b>expresión derivada</b>: <code>SUM(ingresos) / SUM(unidades)</code>. En los totales también se calcula como razón de sumas, no como suma de razones. La división por cero devuelve <code>NULL</code>.</li>
+<li>Una medida puede ser de <b>texto</b>: <code>CONCAT(...)</code> compone una frase con textos entrecomillados y expresiones de medida, por ejemplo <code>CONCAT('existen ', COUNT(*), ' elementos de ', SUM(tipos), ' tipos')</code>. Acepta entre 1 y 9 argumentos; si alguno es <code>NULL</code>, la medida es <code>NULL</code> (y <code>FILL NULL_RESULT</code> puede sustituirla). No admite <code>SHOW</code>, pero su alias se puede usar en <code>ONLY</code>, <code>ORDER BY</code>, <code>RANKED BY</code> y <code>KEEP</code>, y los totales vuelven a agregar desde el origen.</li>
 <li><code>FILTER (WHERE …)</code> permite medidas condicionales: <code>COUNT(*) FILTER (WHERE activo)</code>.</li>
 <li><code>AS nombre</code> pone el nombre visible. <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> devuelve la proporción (por ejemplo <code>0,4667</code>), no un texto con <code>%</code>. SHOW solo vale para un único <code>SUM</code> o <code>COUNT</code> sin <code>DISTINCT</code>.</li>
 <li><code>TOTALS</code> usa <code>ON ROWS</code> o <code>ON COLUMNS</code> y añade <code>GRAND</code> o <code>SUBTOTAL BY dimensión</code>, con <code>POSITION BEFORE|AFTER</code>, <code>AS 'etiqueta'</code> (con <code>{value}</code> y <code>{dim}</code>) y <code>ONLY medida</code>. <code>TOTALS ALL</code> genera los subtotales de todos los niveles y el total general.</li>
@@ -1708,7 +1709,7 @@ Total     380   465              Total    380   465    845</pre>
 <li><code>LIMIT</code> necesita <code>RANKED BY</code> u <code>ORDER BY</code>; <code>WITHIN PARENT</code> exige al menos dos dimensiones.</li>
 <li><code>SUBTOTAL BY</code> no puede usar la última dimensión de su eje ni <code>MEASURES</code>. <code>ONLY</code> debe nombrar medidas existentes y los nombres de medida no se repiten.</li>
 <li>El motor aborta con error si un eje supera <code>pivotMaxMembers</code> (200 por defecto, configurable en los ajustes del proyecto); nunca trunca en silencio.</li>
-<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen ejemplos de <b>PIVOT</b> en modo test. La carpeta <b>J · PIVOT</b> de educación reúne 32 consultas que recorren toda la sintaxis —expresiones, nulos, KEEP, LIMIT/RANKED BY, WITHIN PARENT, OTHERS, ORDER BY, porcentajes, totales, relleno, medidas en filas, orígenes y parámetros— y la de salud 28; la carpeta <b>I · PIVOT</b> de empresa reúne 68 casos sobre ventas, compras y facturación. Cada consulta lleva comentarios y una descripción para aprender la opción que demuestra.</li>
+<li>Los seis <a href="#es-test-files">ficheros de prueba</a> traen ejemplos de <b>PIVOT</b> en modo test. La carpeta <b>J · PIVOT</b> de educación reúne 33 consultas que recorren toda la sintaxis —expresiones, nulos, KEEP, LIMIT/RANKED BY, WITHIN PARENT, OTHERS, ORDER BY, porcentajes, totales, relleno, medidas en filas, orígenes y parámetros— y la de salud 29; la carpeta <b>I · PIVOT</b> de empresa reúne 69 casos sobre ventas, compras y facturación. Cada consulta lleva comentarios y una descripción para aprender la opción que demuestra.</li>
 </ul>
 </section>
 </div>
@@ -1730,6 +1731,13 @@ VALUES  SUM(revenue) AS ingresos,
         SUM(revenue) SHOW PCT_OF_ROW_TOTAL AS pct_fila
 TOTALS  ON ROWS GRAND
         ON COLUMNS GRAND ONLY ingresos;</pre>
+<h4>Medidas de texto con CONCAT</h4>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region
+COLUMNS fiscal_year
+VALUES  CONCAT('existen ', COUNT(*), ' ventas y ', SUM(revenue), ' de ingresos') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;</pre>
 <h4>Columnas jerárquicas con subtotal</h4>
 <pre class="sql-ejemplo mono">PIVOT FROM sales
 ROWS    region
@@ -1971,7 +1979,9 @@ measure     = measure_expr [ "SHOW" show_mode ]
               [ "AS" identifier ] [ "FILL" fill_spec ] ;
 measure_expr = measure_term { ( "+" | "-" ) measure_term } ;
 measure_term = measure_factor { ( "*" | "/" ) measure_factor } ;
-measure_factor = aggregate | number | "(" measure_expr ")" | "-" measure_factor ;
+measure_factor = aggregate | concat | number | string
+               | "(" measure_expr ")" | "-" measure_factor ;
+concat        = "CONCAT" "(" measure_expr { "," measure_expr } ")" ;
 aggregate   = ( "COUNT" "(" "*" ")"
               | agg_fn "(" [ "DISTINCT" ] expression ")" )
               [ "FILTER" "(" "WHERE" expression ")" ] ;
@@ -2000,7 +2010,7 @@ param_ref   = "{{" identifier "}}" ;</pre>
 <ul>
 <li>Una consulta es <b>PIVOT</b> cuando su primer token es <code>PIVOT</code>. <code>FROM</code> va primero y se escribe una sola vez; alimenta los dos ejes y las medidas. El origen termina en el primer <code>WHERE</code> o <code>ROWS</code> de nivel superior, así que una tabla llamada <code>values</code> se escribe como cualquier otra.</li>
 <li>El <code>WHERE</code> global, antes de los ejes, es el <b>filtro base</b>. <code>KEEP</code> es un filtro de miembros <b>por eje</b>; cada eje tiene el suyo y no depende del otro. <code>NULLS HIDE</code> oculta el miembro nulo y <code>NULLS AS 'x'</code> le pone etiqueta.</li>
-<li><code>VALUES</code> lleva una o más medidas. Una medida puede ser una expresión aritmética sobre agregados (<code>SUM(a) / SUM(b)</code>), admite <code>FILTER (WHERE …)</code>, <code>SHOW</code>, alias y <code>FILL</code>. <code>COUNT(*)</code> es la única forma con asterisco. Los agregados no pueden ir en las dimensiones.</li>
+<li><code>VALUES</code> lleva una o más medidas. Una medida puede ser una expresión aritmética sobre agregados (<code>SUM(a) / SUM(b)</code>) o un texto compuesto con <code>CONCAT('texto', COUNT(*), ' y ', SUM(a))</code>, admite <code>FILTER (WHERE …)</code>, <code>SHOW</code>, alias y <code>FILL</code>. <code>COUNT(*)</code> es la única forma con asterisco. Los agregados no pueden ir en las dimensiones.</li>
 <li><code>MEASURES</code> es una pseudo-dimensión que se coloca donde se quiera dentro de un eje. Sustituye a <code>MEASURES ON ROWS|COLUMNS</code>. Si hay varias medidas y no se escribe, va en el nivel interior de <code>COLUMNS</code>.</li>
 <li><code>LIMIT</code> necesita <code>RANKED BY</code> u <code>ORDER BY</code> en el mismo eje. <code>WITHIN PARENT</code> exige al menos dos dimensiones. Sin <code>OTHERS</code>, los miembros excluidos no aparecen.</li>
 <li><code>TOTALS</code> admite <code>ALL</code> o ejes <code>ON ROWS</code>/<code>ON COLUMNS</code> con <code>GRAND</code> o <code>SUBTOTAL BY</code>; cada total acepta <code>POSITION</code>, <code>AS</code> y <code>ONLY</code>. <code>COMPUTE FROM VISIBLE|SOURCE</code> decide si los totales recalculan desde las filas visibles o desde todo el origen. Para no tener totales se omite <code>TOTALS</code>.</li>
@@ -2062,7 +2072,7 @@ param_ref   = "{{" identifier "}}" ;</pre>
 
 <h4>PIVOT: medidas, totales y relleno</h4>
 <ul>
-<li><b>Medidas.</b> Una o varias, cada una con <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> o <code>STDDEV</code>; <code>DISTINCT</code> dentro del agregado y <code>FILTER (WHERE …)</code> para medidas condicionales. Una medida derivada (<code>SUM(a) / SUM(b)</code>) se calcula como razón de sumas también en los totales.</li>
+<li><b>Medidas.</b> Una o varias, cada una con <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> o <code>STDDEV</code>; <code>DISTINCT</code> dentro del agregado y <code>FILTER (WHERE …)</code> para medidas condicionales. Una medida derivada (<code>SUM(a) / SUM(b)</code>) se calcula como razón de sumas también en los totales. <code>CONCAT</code> compone una medida de texto con textos y agregados; un argumento <code>NULL</code> deja la medida en <code>NULL</code>.</li>
 <li><b>SHOW.</b> <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> devuelve una proporción (por ejemplo <code>0,4667</code>), no un texto con <code>%</code>. Solo vale para un único <code>SUM</code> o <code>COUNT</code> sin <code>DISTINCT</code>.</li>
 <li><b>TOTALS.</b> <code>ON ROWS</code>/<code>ON COLUMNS</code> añaden el miembro de total a ese eje: <code>ON ROWS GRAND</code> es una fila de total y <code>ON COLUMNS GRAND</code> una columna de total. <code>SUBTOTAL BY</code> usa una dimensión del eje que no sea la última. <code>ALL</code> genera los subtotales de todos los niveles menos el último y el total general en ambos ejes. Por defecto van <code>POSITION AFTER</code>; <code>ONLY</code> limita las medidas del total (las demás quedan en <code>NULL</code>).</li>
 <li><b>Etiquetas.</b> <code>AS 'texto'</code>; en los totales admite <code>{value}</code> y <code>{dim}</code>.</li>
@@ -3695,6 +3705,7 @@ DEFAULT FILL NULL_RESULT NULL;</pre>
 <ul>
 <li><code>VALUES</code> accepts several comma-separated measures: <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>STDDEV</code>, with <code>DISTINCT</code> when it makes sense. <code>COUNT(*)</code> is the only form with an asterisk.</li>
 <li>A measure may be a <b>derived expression</b>: <code>SUM(revenue) / SUM(units)</code>. In totals it is also a ratio of sums, not a sum of ratios. Division by zero returns <code>NULL</code>.</li>
+<li>A measure may be <b>text</b>: <code>CONCAT(...)</code> composes a phrase from quoted texts and measure expressions, for example <code>CONCAT('there are ', COUNT(*), ' items of ', SUM(types), ' types')</code>. It accepts 1 to 9 arguments; if any argument is <code>NULL</code>, the measure is <code>NULL</code> (and <code>FILL NULL_RESULT</code> can replace it). It does not accept <code>SHOW</code>, but its alias can be used in <code>ONLY</code>, <code>ORDER BY</code>, <code>RANKED BY</code> and <code>KEEP</code>, and totals aggregate from the source again.</li>
 <li><code>FILTER (WHERE …)</code> allows conditional measures: <code>COUNT(*) FILTER (WHERE active)</code>.</li>
 <li><code>AS name</code> sets the visible name. <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> returns the ratio (for example <code>0.4667</code>), not a text with <code>%</code>. SHOW only accepts a single <code>SUM</code> or <code>COUNT</code> without <code>DISTINCT</code>.</li>
 <li><code>TOTALS</code> uses <code>ON ROWS</code> or <code>ON COLUMNS</code> and adds <code>GRAND</code> or <code>SUBTOTAL BY dimension</code>, with <code>POSITION BEFORE|AFTER</code>, <code>AS 'label'</code> (with <code>{value}</code> and <code>{dim}</code>) and <code>ONLY measure</code>. <code>TOTALS ALL</code> generates the subtotals of every level and the grand total.</li>
@@ -3732,7 +3743,7 @@ Total     380   465              Total    380   465    845</pre>
 <li><code>LIMIT</code> needs <code>RANKED BY</code> or <code>ORDER BY</code>; <code>WITHIN PARENT</code> needs at least two dimensions.</li>
 <li><code>SUBTOTAL BY</code> cannot use the last dimension of its axis or <code>MEASURES</code>. <code>ONLY</code> must name existing measures and measure names are not repeated.</li>
 <li>The engine aborts with an error if an axis exceeds <code>pivotMaxMembers</code> (200 by default, configurable in the project settings); it never truncates silently.</li>
-<li>The six <a href="#en-test-files">test files</a> include <b>PIVOT</b> examples in test mode. The <b>J · PIVOT</b> folder in education gathers 32 queries that cover the whole syntax —expressions, nulls, KEEP, LIMIT/RANKED BY, WITHIN PARENT, OTHERS, ORDER BY, percentages, totals, fill, measures on rows, sources and parameters— and the one in health gathers 28; the <b>I · PIVOT</b> folder in enterprise gathers 68 cases about sales, purchases and invoicing. Every query carries comments and a description so the option it demonstrates can be learned.</li>
+<li>The six <a href="#en-test-files">test files</a> include <b>PIVOT</b> examples in test mode. The <b>J · PIVOT</b> folder in education gathers 33 queries that cover the whole syntax —expressions, nulls, KEEP, LIMIT/RANKED BY, WITHIN PARENT, OTHERS, ORDER BY, percentages, totals, fill, measures on rows, sources and parameters— and the one in health gathers 29; the <b>I · PIVOT</b> folder in enterprise gathers 69 cases about sales, purchases and invoicing. Every query carries comments and a description so the option it demonstrates can be learned.</li>
 </ul>
 </section>
 </div>
@@ -3754,6 +3765,13 @@ VALUES  SUM(revenue) AS ingresos,
         SUM(revenue) SHOW PCT_OF_ROW_TOTAL AS pct_row
 TOTALS  ON ROWS GRAND
         ON COLUMNS GRAND ONLY ingresos;</pre>
+<h4>Text measures with CONCAT</h4>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region
+COLUMNS fiscal_year
+VALUES  CONCAT('there are ', COUNT(*), ' sales and ', SUM(revenue), ' of revenue') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;</pre>
 <h4>Hierarchical columns with a subtotal</h4>
 <pre class="sql-ejemplo mono">PIVOT FROM sales
 ROWS    region
@@ -3994,7 +4012,9 @@ measure     = measure_expr [ "SHOW" show_mode ]
               [ "AS" identifier ] [ "FILL" fill_spec ] ;
 measure_expr = measure_term { ( "+" | "-" ) measure_term } ;
 measure_term = measure_factor { ( "*" | "/" ) measure_factor } ;
-measure_factor = aggregate | number | "(" measure_expr ")" | "-" measure_factor ;
+measure_factor = aggregate | concat | number | string
+               | "(" measure_expr ")" | "-" measure_factor ;
+concat        = "CONCAT" "(" measure_expr { "," measure_expr } ")" ;
 aggregate   = ( "COUNT" "(" "*" ")"
               | agg_fn "(" [ "DISTINCT" ] expression ")" )
               [ "FILTER" "(" "WHERE" expression ")" ] ;
@@ -4023,7 +4043,7 @@ param_ref   = "{{" identifier "}}" ;</pre>
 <ul>
 <li>A query is <b>PIVOT</b> when its first token is <code>PIVOT</code>. <code>FROM</code> comes first and is written once; it feeds both axes and the measures. The source ends at the first top-level <code>WHERE</code> or <code>ROWS</code>, so a table called <code>values</code> is written like any other.</li>
 <li>The global <code>WHERE</code>, before the axes, is the <b>base filter</b>. <code>KEEP</code> is a member filter <b>per axis</b>; each axis has its own independent KEEP. <code>NULLS HIDE</code> hides the null member and <code>NULLS AS 'x'</code> labels it.</li>
-<li><code>VALUES</code> carries one or more measures. A measure may be an arithmetic expression over aggregates (<code>SUM(a) / SUM(b)</code>), accepts <code>FILTER (WHERE …)</code>, <code>SHOW</code>, an alias and <code>FILL</code>. <code>COUNT(*)</code> is the only form with an asterisk. Aggregates cannot appear in dimensions.</li>
+<li><code>VALUES</code> carries one or more measures. A measure may be an arithmetic expression over aggregates (<code>SUM(a) / SUM(b)</code>) or a text composed with <code>CONCAT('text', COUNT(*), ' and ', SUM(a))</code>, and it accepts <code>FILTER (WHERE …)</code>, <code>SHOW</code>, an alias and <code>FILL</code>. <code>COUNT(*)</code> is the only form with an asterisk. Aggregates cannot appear in dimensions.</li>
 <li><code>MEASURES</code> is a pseudo-dimension that can be placed anywhere inside an axis. It replaces <code>MEASURES ON ROWS|COLUMNS</code>. With several measures and no <code>MEASURES</code>, it goes at the innermost level of <code>COLUMNS</code>.</li>
 <li><code>LIMIT</code> needs <code>RANKED BY</code> or <code>ORDER BY</code> on the same axis. <code>WITHIN PARENT</code> needs at least two dimensions. Without <code>OTHERS</code>, the excluded members do not appear.</li>
 <li><code>TOTALS</code> accepts <code>ALL</code> or axes <code>ON ROWS</code>/<code>ON COLUMNS</code> with <code>GRAND</code> or <code>SUBTOTAL BY</code>; each total accepts <code>POSITION</code>, <code>AS</code> and <code>ONLY</code>. <code>COMPUTE FROM VISIBLE|SOURCE</code> decides whether totals are recomputed from the visible rows or from the whole source. To have no totals, omit <code>TOTALS</code>.</li>
@@ -4085,7 +4105,7 @@ param_ref   = "{{" identifier "}}" ;</pre>
 
 <h4>PIVOT: measures, totals and filling</h4>
 <ul>
-<li><b>Measures.</b> One or more, each with <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> or <code>STDDEV</code>; <code>DISTINCT</code> inside the aggregate and <code>FILTER (WHERE …)</code> for conditional measures. A derived measure (<code>SUM(a) / SUM(b)</code>) is a ratio of sums also in totals.</li>
+<li><b>Measures.</b> One or more, each with <code>SUM</code>, <code>COUNT</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code> or <code>STDDEV</code>; <code>DISTINCT</code> inside the aggregate and <code>FILTER (WHERE …)</code> for conditional measures. A derived measure (<code>SUM(a) / SUM(b)</code>) is a ratio of sums also in totals. <code>CONCAT</code> composes a text measure from texts and aggregates; a <code>NULL</code> argument makes the measure <code>NULL</code>.</li>
 <li><b>SHOW.</b> <code>SHOW PCT_OF_ROW_TOTAL|PCT_OF_COLUMN_TOTAL|PCT_OF_GRAND_TOTAL|PCT_OF_ROW_PARENT|PCT_OF_COLUMN_PARENT</code> returns a ratio (for example <code>0.4667</code>), not a text with <code>%</code>. It only accepts a single <code>SUM</code> or <code>COUNT</code> without <code>DISTINCT</code>.</li>
 <li><b>TOTALS.</b> <code>ON ROWS</code>/<code>ON COLUMNS</code> add the total member to that axis: <code>ON ROWS GRAND</code> is a total row and <code>ON COLUMNS GRAND</code> a total column. <code>SUBTOTAL BY</code> uses a dimension of the axis that is not the last one. <code>ALL</code> generates the subtotals of every level except the last and the grand total on both axes. By default they are <code>POSITION AFTER</code>; <code>ONLY</code> limits the measures of the total (the others are <code>NULL</code>).</li>
 <li><b>Labels.</b> <code>AS 'text'</code>; in totals it accepts <code>{value}</code> and <code>{dim}</code>.</li>

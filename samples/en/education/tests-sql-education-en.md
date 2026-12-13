@@ -2232,6 +2232,24 @@ VALUES  COUNT(*) AS enrollments,
 
 {{query:P30 · KEEP on a measure}}
 
+###### P31 · Phrase with CONCAT, COUNT and SUM
+
+CONCAT builds a text measure: each argument may be a quoted text or an aggregate expression, and the result is the phrase of the intersection. Here it counts classrooms and sums their seats; totals aggregate from the source again.
+
+Keywords: `pivot`, `pivot table`, `concat`, `count`, `sum`
+
+```sql
+-- CONCAT builds a text with COUNT(*) and SUM(capacity).
+PIVOT FROM classrooms
+ROWS    floor
+COLUMNS has_projector
+VALUES  CONCAT('there are ', COUNT(*), ' classrooms and ', SUM(capacity), ' seats') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;
+```
+
+{{query:P31 · Phrase with CONCAT, COUNT and SUM}}
+
 ##### K · CASE and IF
 
 ###### K01 · Classrooms by size (searched CASE)

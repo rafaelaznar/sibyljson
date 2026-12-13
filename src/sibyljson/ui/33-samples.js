@@ -64,11 +64,13 @@
           && (location.protocol === "http:" || location.protocol === "https:");
       },
 
-      /** Reads the JSON of an example from samples/. */
+      /** Reads the JSON of an example from samples/. The request bypasses the
+       *  HTTP cache: a sample edited in the repository must load its current
+       *  version even when the browser still has an older copy. */
       async textOf(sample) {
         let response;
         try {
-          response = await fetch(sample.path);
+          response = await fetch(sample.path, { cache: "no-store" });
         } catch (err) {
           throw new Error(I18n.t("samples.fetchError", { file: sample.file, message: err.message }));
         }

@@ -1,7 +1,7 @@
 {
   "format": "sibyljson",
   "version": 2,
-  "name": "SQL tests · Health and hospitals (20 tables, 288 queries, 42 scripts)",
+  "name": "SQL tests · Health and hospitals (20 tables, 289 queries, 42 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
@@ -27879,6 +27879,54 @@
             31.428571428571427,
             19,
             37.89473684210526
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P27 · Phrase with CONCAT, COUNT and SUM",
+      "description": "CONCAT builds one phrase per cell from text, COUNT(*) and SUM(num_beds): how many rooms and beds each intersection has.",
+      "keywords": [
+        "pivot",
+        "concat",
+        "count",
+        "sum",
+        "text"
+      ],
+      "sql": "-- CONCAT builds a text with COUNT(*) and SUM(num_beds).\nPIVOT FROM rooms\nROWS    type\nCOLUMNS occupied\nVALUES  CONCAT('there are ', COUNT(*), ' rooms and ', SUM(num_beds), ' beds') AS frase\nTOTALS  ON ROWS GRAND\n        ON COLUMNS GRAND COMPUTE FROM SOURCE;",
+      "assert": {
+        "columns": [
+          "type",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "ICU",
+            "there are 4 rooms and 4 beds",
+            "there are 5 rooms and 5 beds",
+            "there are 9 rooms and 9 beds"
+          ],
+          [
+            "double",
+            "there are 2 rooms and 4 beds",
+            "there are 10 rooms and 20 beds",
+            "there are 12 rooms and 24 beds"
+          ],
+          [
+            "single",
+            "there are 8 rooms and 7 beds",
+            "there are 3 rooms and 3 beds",
+            "there are 11 rooms and 10 beds"
+          ],
+          [
+            "Grand total",
+            "there are 14 rooms and 15 beds",
+            "there are 18 rooms and 28 beds",
+            "there are 32 rooms and 43 beds"
           ]
         ]
       },

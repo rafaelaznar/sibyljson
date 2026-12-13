@@ -76,6 +76,19 @@ test("SQL: PIVOT and comments stay readable and token-identical", () => {
   assert.equal(tokenSignature(SqlFormatter.tokenize(formatted)), tokenSignature(SqlFormatter.tokenize(sql)), "same tokens");
 });
 
+test("SQL: PIVOT CONCAT measure keeps its commas and stays token-identical", () => {
+  const sql = "PIVOT FROM ventas ROWS ventas.estado COLUMNS ventas.metodo "
+    + "VALUES CONCAT('existen ', COUNT(*), ' ventas') AS frase, SUM(importe) AS total TOTALS ALL";
+  const formatted = SqlFormatter.format(sql);
+  assert.equal(
+    formatted,
+    "PIVOT\nFROM\n  ventas\nROWS\n  ventas.estado\nCOLUMNS\n  ventas.metodo\n"
+      + "VALUES\n  CONCAT('existen ', COUNT(*), ' ventas') AS frase,\n  SUM(importe) AS total\nTOTALS\n  ALL",
+  );
+  assert.equal(SqlFormatter.format(formatted), formatted, "idempotent");
+  assert.equal(tokenSignature(SqlFormatter.tokenize(formatted)), tokenSignature(SqlFormatter.tokenize(sql)), "same tokens");
+});
+
 test("JavaScript: statements, blocks and call chains are vertical", () => {
   const code = "const rows=tables[\"t\"];return rows.map((row)=>{if(row.x>1){return {x:row.x};}return null;}).filter(Boolean);";
   const formatted = JsFormatter.format(code);

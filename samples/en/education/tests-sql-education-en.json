@@ -1,7 +1,7 @@
 {
   "format": "sibyljson",
   "version": 2,
-  "name": "SQL tests · Education (8 tables, 236 queries, 39 scripts)",
+  "name": "SQL tests · Education (8 tables, 237 queries, 39 scripts)",
   "folders": [
     "A · Basics and aggregation",
     "B · Joins",
@@ -12340,6 +12340,54 @@
             184,
             6,
             50
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P31 · Phrase with CONCAT, COUNT and SUM",
+      "description": "CONCAT builds one phrase per cell from text, COUNT(*) and SUM(capacity): how many classrooms and seats each intersection has.",
+      "keywords": [
+        "pivot",
+        "concat",
+        "count",
+        "sum",
+        "text"
+      ],
+      "sql": "-- CONCAT builds a text with COUNT(*) and SUM(capacity).\nPIVOT FROM classrooms\nROWS    floor\nCOLUMNS has_projector\nVALUES  CONCAT('there are ', COUNT(*), ' classrooms and ', SUM(capacity), ' seats') AS frase\nTOTALS  ON ROWS GRAND\n        ON COLUMNS GRAND COMPUTE FROM SOURCE;",
+      "assert": {
+        "columns": [
+          "floor",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "1",
+            "there are 4 classrooms and 153 seats",
+            "there are 6 classrooms and 251 seats",
+            "there are 10 classrooms and 404 seats"
+          ],
+          [
+            "2",
+            "there are 1 classrooms and 12 seats",
+            "there are 2 classrooms and 70 seats",
+            "there are 3 classrooms and 82 seats"
+          ],
+          [
+            "3",
+            "there are 1 classrooms and 25 seats",
+            "there are 2 classrooms and 130 seats",
+            "there are 3 classrooms and 155 seats"
+          ],
+          [
+            "Grand total",
+            "there are 6 classrooms and 190 seats",
+            "there are 10 classrooms and 451 seats",
+            "there are 16 classrooms and 641 seats"
           ]
         ]
       },

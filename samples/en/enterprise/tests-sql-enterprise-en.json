@@ -1,7 +1,7 @@
 {
   "format": "sibyljson",
   "version": 2,
-  "name": "SQL tests · Business management (23 tables, 505 queries, 47 scripts)",
+  "name": "SQL tests · Business management (23 tables, 506 queries, 47 scripts)",
   "folders": [
     "A · Basics and filtering",
     "B · Aggregation and grouping",
@@ -52083,6 +52083,48 @@
             "Worten",
             null,
             46481.51
+          ]
+        ]
+      },
+      "folder": "I · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "I67 · Phrase with CONCAT, COUNT and SUM",
+      "description": "CONCAT builds one phrase per cell from text, COUNT(*) and SUM(quantity): how many stock rows and units each intersection has.",
+      "keywords": [
+        "pivot",
+        "concat",
+        "count",
+        "sum",
+        "text"
+      ],
+      "sql": "-- CONCAT builds a text with COUNT(*) and SUM(quantity).\nPIVOT FROM inventory AS e\nINNER JOIN products AS p ON p.id_product = e.id_product\nROWS    p.is_active\nCOLUMNS e.quantity >= 50 AS high_stock\nVALUES  CONCAT('there are ', COUNT(*), ' stock rows and ', SUM(e.quantity), ' units') AS frase\nTOTALS  ON ROWS GRAND\n        ON COLUMNS GRAND COMPUTE FROM SOURCE;",
+      "assert": {
+        "columns": [
+          "p.is_active",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "false",
+            null,
+            "there are 3 stock rows and 739 units",
+            "there are 3 stock rows and 739 units"
+          ],
+          [
+            "true",
+            "there are 18 stock rows and 216 units",
+            "there are 138 stock rows and 69898 units",
+            "there are 156 stock rows and 70114 units"
+          ],
+          [
+            "Grand total",
+            "there are 18 stock rows and 216 units",
+            "there are 141 stock rows and 70637 units",
+            "there are 159 stock rows and 70853 units"
           ]
         ]
       },

@@ -1,7 +1,7 @@
 {
   "format": "sibyljson",
   "version": 2,
-  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 288 consultas, 42 scripts)",
+  "name": "Pruebas SQL · Salud y hospitales (20 tablas, 289 consultas, 42 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -27878,6 +27878,54 @@
             37.89473684210526,
             8,
             29.375
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P27 · Frase con CONCAT, COUNT y SUM",
+      "description": "CONCAT compone una frase por celda con texto, COUNT(*) y SUM(num_camas): cuántas habitaciones y cuántas camas hay en cada cruce.",
+      "keywords": [
+        "pivot",
+        "concat",
+        "count",
+        "sum",
+        "texto"
+      ],
+      "sql": "-- CONCAT compone un texto con COUNT(*) y SUM(num_camas).\nPIVOT FROM habitaciones\nROWS    tipo\nCOLUMNS ocupada\nVALUES  CONCAT('existen ', COUNT(*), ' habitaciones y ', SUM(num_camas), ' camas') AS frase\nTOTALS  ON ROWS GRAND\n        ON COLUMNS GRAND COMPUTE FROM SOURCE;",
+      "assert": {
+        "columns": [
+          "tipo",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Doble",
+            "existen 2 habitaciones y 4 camas",
+            "existen 10 habitaciones y 20 camas",
+            "existen 12 habitaciones y 24 camas"
+          ],
+          [
+            "Individual",
+            "existen 8 habitaciones y 7 camas",
+            "existen 3 habitaciones y 3 camas",
+            "existen 11 habitaciones y 10 camas"
+          ],
+          [
+            "UCI",
+            "existen 4 habitaciones y 4 camas",
+            "existen 5 habitaciones y 5 camas",
+            "existen 9 habitaciones y 9 camas"
+          ],
+          [
+            "Grand total",
+            "existen 14 habitaciones y 15 camas",
+            "existen 18 habitaciones y 28 camas",
+            "existen 32 habitaciones y 43 camas"
           ]
         ]
       },

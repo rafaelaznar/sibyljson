@@ -3163,6 +3163,24 @@
       assertEqual(samples.length, paths.size, "and no repeated sample");
     });
 
+    SelfTests.add("When_SampleTextRead_Expect_HttpCacheBypassed", async () => {
+      const before = window.fetch;
+      let request = null;
+      try {
+        window.fetch = async (path, options) => {
+          request = { path: path, options: options };
+          return { ok: true, status: 200, text: async () => "{\"format\":\"sibyljson\"}" };
+        };
+        const sample = { language: "es", domain: "education", file: "pruebas.json", path: "samples/es/educacion/pruebas.json" };
+        const text = await UiSamples.textOf(sample);
+        assertEqual(text, "{\"format\":\"sibyljson\"}", "the text of the response is returned");
+        assertEqual(request.path, sample.path, "the sample path is requested");
+        assertEqual(request.options && request.options.cache, "no-store", "the request bypasses the HTTP cache");
+      } finally {
+        window.fetch = before;
+      }
+    });
+
     SelfTests.add("When_ExampleOutcome_Expect_PassAndFailureDetail", () => {
       const sample = { language: "en", domain: "education", file: "mini.json", path: "samples/mini.json" };
       const project = {
@@ -6004,6 +6022,89 @@ TOTALS ON ROWS GRAND;
       }
       assert(error instanceof SqlValidationError, "it is a validation error: " + error);
       assert(error.message.includes("FOO"), "it names the unsupported aggregate: " + error.message);
+    });
+
+    SelfTests.add("When_PivotConcatCountAndSum_Expect_TextMeasuresAndTotals", () => {
+      const result = pivotRun(`
+        PIVOT FROM sales
+        ROWS    region
+        COLUMNS fiscal_year
+        VALUES  CONCAT('existen ', COUNT(*), ' elementos de ', SUM(revenue), ' tipos') AS frase
+        TOTALS  ON ROWS GRAND
+                ON COLUMNS GRAND;
+      `);
+      assertEqual(result.columns, ["region", "2023", "2024", I18n.t("pivot.total.grand")], "headers");
+      assertEqual(result.rows, [
+        ["America", "existen 3 elementos de 140 tipos", "existen 4 elementos de 160 tipos", "existen 7 elementos de 300 tipos"],
+        ["Europe", "existen 4 elementos de 240 tipos", "existen 4 elementos de 305 tipos", "existen 8 elementos de 545 tipos"],
+        [
+          I18n.t("pivot.null"),
+          "existen 1 elementos de 15 tipos",
+          "existen 1 elementos de 10 tipos",
+          "existen 2 elementos de 25 tipos",
+        ],
+        [
+          I18n.t("pivot.total.grand"),
+          "existen 8 elementos de 395 tipos",
+          "existen 9 elementos de 475 tipos",
+          "existen 17 elementos de 870 tipos",
+        ],
+      ], "CONCAT composes one text per cell with COUNT and SUM, and the totals are recomputed as aggregates");
+    });
+
+    SelfTests.add("When_PivotConcatNullResult_Expect_NullAndFill", () => {
+      const table = Model.createTable("pairs", [{ name: "a" }, { name: "b" }, { name: "v" }]);
+      table.rows = [
+        { a: "x", b: "p", v: 1 }, { a: "x", b: "q", v: null }, { a: "y", b: "p", v: 3 },
+      ];
+      const project = { name: "pairs", tables: [table], queries: [], scripts: [], settings: Utils.cloneJson(DEFAULT_SETTINGS) };
+      const result = pivotRun(`
+        PIVOT FROM pairs
+        ROWS    a
+        COLUMNS b
+        VALUES  CONCAT('n=', COUNT(*), CONCAT(' / s=', SUM(v))) AS frase
+        DEFAULT FILL NO_DATA 'sin datos' NULL_RESULT 'nulo';
+      `, project);
+      assertEqual(result.rows, [
+        ["x", "n=1 / s=1", "nulo"],
+        ["y", "n=1 / s=3", "sin datos"],
+      ], "a null argument makes CONCAT null; FILL distinguishes a null aggregate from an empty cell");
+    });
+
+    SelfTests.add("When_PivotConcatArity_Expect_ValidationError", () => {
+      let error = null;
+      try {
+        new PivotParser("PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES CONCAT() AS x").parse();
+      } catch (err) {
+        error = err;
+      }
+      assert(error instanceof SqlValidationError, "it is a validation error: " + error);
+      assert(error.message.includes("CONCAT"), "it names CONCAT: " + error.message);
+      const tooMany = new PivotParser(
+        "PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES CONCAT('1','2','3','4','5','6','7','8','9','10') AS x",
+      );
+      let second = null;
+      try {
+        tooMany.parse();
+      } catch (err) {
+        second = err;
+      }
+      assert(second instanceof SqlValidationError, "more than nine arguments are rejected: " + second);
+      assert(second.message.includes("CONCAT"), "and the message names CONCAT: " + second.message);
+    });
+
+    SelfTests.add("When_PivotConcatInOrderAndKeep_Expect_TextComposition", () => {
+      const result = pivotRun(`
+        PIVOT FROM sales
+        WHERE region IS NOT NULL
+        ROWS    region
+                KEEP CONCAT('', COUNT(*)) <> ''
+                ORDER BY CONCAT('', COUNT(*)) DESC
+        COLUMNS fiscal_year
+        VALUES  CONCAT('existen ', COUNT(*), ' elementos de ', SUM(revenue), ' tipos') AS frase;
+      `);
+      assertEqual(result.rows.map((row) => row[0]), ["Europe", "America"], "CONCAT is also a measure expression in KEEP and ORDER BY");
+      assert(result.rows[0][1].startsWith("existen "), "the cells keep the composed text: " + result.rows[0][1]);
     });
 
     SelfTests.add("When_PivotParameter_Expect_AnalysedAndRun", () => {
@@ -14276,6 +14377,22 @@ TOTALS ON ROWS GRAND;
       assertEqual(SqlFormatter.format(formatted), formatted, "formatting twice does not change the PIVOT");
       const ast = new PivotParser(formatted).parse();
       assert(ast, "the formatted PIVOT still parses");
+    });
+
+    SelfTests.add("When_SqlFormatterFormatsPivotConcat_Expect_MeasureWithCommasKept", () => {
+      const sql = "PIVOT FROM ventas ROWS ventas.estado COLUMNS ventas.metodo "
+        + "VALUES CONCAT('existen ', COUNT(*), ' ventas') AS frase, SUM(importe) AS total TOTALS ALL";
+      const formatted = SqlFormatter.format(sql);
+      assertEqual(
+        formatted,
+        "PIVOT\nFROM\n  ventas\nROWS\n  ventas.estado\nCOLUMNS\n  ventas.metodo\n"
+          + "VALUES\n  CONCAT('existen ', COUNT(*), ' ventas') AS frase,\n  SUM(importe) AS total\nTOTALS\n  ALL",
+        "the commas inside CONCAT do not split the measure",
+      );
+      assertEqual(SqlFormatter.format(formatted), formatted, "formatting twice does not change the PIVOT");
+      const ast = new PivotParser(formatted).parse();
+      assertEqual(ast.values[0].root.kind, "concat", "the formatted measure is still CONCAT");
+      assertEqual(ast.values[1].root.fn, "SUM", "and the next measure is still SUM");
     });
 
     SelfTests.add("When_JsFormatterFormatsScript_Expect_IndentedBlocksAndSameCode", () => {

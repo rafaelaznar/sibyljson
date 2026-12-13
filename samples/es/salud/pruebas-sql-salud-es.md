@@ -2766,6 +2766,24 @@ VALUES  COUNT(*) AS citas,
 
 {{query:P26 · Parámetros dentro del PIVOT}}
 
+###### P27 · Frase con CONCAT, COUNT y SUM
+
+CONCAT compone una medida de texto con textos entrecomillados y expresiones con agregados. En este cruce cuenta las habitaciones y suma sus camas; los totales vuelven a agregar desde el origen.
+
+Palabras clave: `pivot`, `tabla dinámica`, `concat`, `count`, `sum`
+
+```sql
+-- CONCAT compone un texto con COUNT(*) y SUM(num_camas).
+PIVOT FROM habitaciones
+ROWS    tipo
+COLUMNS ocupada
+VALUES  CONCAT('existen ', COUNT(*), ' habitaciones y ', SUM(num_camas), ' camas') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;
+```
+
+{{query:P27 · Frase con CONCAT, COUNT y SUM}}
+
 ##### K · CASE e IF
 
 ###### K01 · Aseguradoras por cobertura (CASE buscado)

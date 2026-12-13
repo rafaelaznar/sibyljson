@@ -5834,6 +5834,25 @@ VALUES  SUM(revenue) AS revenue;
 
 {{query:I66 · PIVOT from a script}}
 
+#### I67 · Phrase with CONCAT, COUNT and SUM
+
+CONCAT builds a text measure: each argument may be a quoted text or an aggregate expression. Here it counts stock rows and sums their units; totals aggregate from the source again.
+
+Keywords: `pivot`, `pivot table`, `concat`, `count`, `sum`
+
+```sql
+-- CONCAT builds a text with COUNT(*) and SUM(quantity).
+PIVOT FROM inventory AS e
+INNER JOIN products AS p ON p.id_product = e.id_product
+ROWS    p.is_active
+COLUMNS e.quantity >= 50 AS high_stock
+VALUES  CONCAT('there are ', COUNT(*), ' stock rows and ', SUM(e.quantity), ' units') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;
+```
+
+{{query:I67 · Phrase with CONCAT, COUNT and SUM}}
+
 ### L · Lexer and aliases
 
 #### L01 · Reserved word as output alias

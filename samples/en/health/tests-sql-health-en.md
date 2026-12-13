@@ -2766,6 +2766,24 @@ VALUES  COUNT(*) AS appointments,
 
 {{query:P26 · Parameters inside PIVOT}}
 
+###### P27 · Phrase with CONCAT, COUNT and SUM
+
+CONCAT builds a text measure from quoted texts and aggregate expressions. This intersection counts rooms and sums their beds; totals aggregate from the source again.
+
+Keywords: `pivot`, `pivot table`, `concat`, `count`, `sum`
+
+```sql
+-- CONCAT builds a text with COUNT(*) and SUM(num_beds).
+PIVOT FROM rooms
+ROWS    type
+COLUMNS occupied
+VALUES  CONCAT('there are ', COUNT(*), ' rooms and ', SUM(num_beds), ' beds') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;
+```
+
+{{query:P27 · Phrase with CONCAT, COUNT and SUM}}
+
 ##### K · CASE and IF
 
 ###### K01 · Insurers by coverage (searched CASE)

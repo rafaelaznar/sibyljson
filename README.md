@@ -52,6 +52,7 @@ Served over HTTP, the sample buttons read the chosen file from `samples/` with `
 * The **Tests** window of sibyljson runs the in-browser battery (model, persistence, SQL, scripts and interface). Every change must add cases there. Served over HTTP, the battery also reads the three example projects of the language in use and runs the tests each file carries, all in the same report; from `file://` it runs only the internal cases, with no external load.
 * `node tests/samples.test.js` checks, without a browser, that the six sample projects have a valid multilevel folder tree and that their Markdown documents follow the same hierarchy.
 * `node tests/format.test.js` checks, without a browser, that the SQL and JavaScript formatters keep every token, are idempotent, format the six sample projects and that the Format button and its messages are wired.
+* `node tests/pivot-concat.test.js` checks, without a browser, that the `VALUES` measures of a `PIVOT` accept `CONCAT` over quoted texts and the allowed aggregates, that a null argument propagates and that the `CONCAT` example of every sample project matches its asserted result.
 
 ## License
 

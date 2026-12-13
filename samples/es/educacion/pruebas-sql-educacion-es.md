@@ -2232,6 +2232,24 @@ VALUES  COUNT(*) AS matriculas,
 
 {{query:P30 · KEEP sobre una medida}}
 
+###### P31 · Frase con CONCAT, COUNT y SUM
+
+CONCAT compone una medida de texto: cada argumento puede ser un texto entrecomillado o una expresión con agregados, y el resultado es la frase del cruce. Aquí cuenta las aulas y suma sus plazas; los totales vuelven a agregar desde el origen.
+
+Palabras clave: `pivot`, `tabla dinámica`, `concat`, `count`, `sum`
+
+```sql
+-- CONCAT compone un texto con COUNT(*) y SUM(capacidad).
+PIVOT FROM aulas
+ROWS    planta
+COLUMNS tiene_proyector
+VALUES  CONCAT('existen ', COUNT(*), ' aulas y ', SUM(capacidad), ' plazas') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;
+```
+
+{{query:P31 · Frase con CONCAT, COUNT y SUM}}
+
 ##### K · CASE e IF
 
 ###### K01 · Aulas por tamaño (CASE buscado)

@@ -1,7 +1,7 @@
 {
   "format": "sibyljson",
   "version": 2,
-  "name": "Pruebas SQL · Educación (8 tablas, 236 consultas, 39 scripts)",
+  "name": "Pruebas SQL · Educación (8 tablas, 237 consultas, 39 scripts)",
   "folders": [
     "A · Básicas y agregados",
     "B · Uniones (join)",
@@ -12345,6 +12345,54 @@
             184,
             6,
             50
+          ]
+        ]
+      },
+      "folder": "J · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "P31 · Frase con CONCAT, COUNT y SUM",
+      "description": "CONCAT compone una frase por celda con texto, COUNT(*) y SUM(capacidad): cuántas aulas y cuántas plazas hay en cada cruce.",
+      "keywords": [
+        "pivot",
+        "concat",
+        "count",
+        "sum",
+        "texto"
+      ],
+      "sql": "-- CONCAT compone un texto con COUNT(*) y SUM(capacidad).\nPIVOT FROM aulas\nROWS    planta\nCOLUMNS tiene_proyector\nVALUES  CONCAT('existen ', COUNT(*), ' aulas y ', SUM(capacidad), ' plazas') AS frase\nTOTALS  ON ROWS GRAND\n        ON COLUMNS GRAND COMPUTE FROM SOURCE;",
+      "assert": {
+        "columns": [
+          "planta",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "1",
+            "existen 4 aulas y 153 plazas",
+            "existen 6 aulas y 251 plazas",
+            "existen 10 aulas y 404 plazas"
+          ],
+          [
+            "2",
+            "existen 1 aulas y 12 plazas",
+            "existen 2 aulas y 70 plazas",
+            "existen 3 aulas y 82 plazas"
+          ],
+          [
+            "3",
+            "existen 1 aulas y 25 plazas",
+            "existen 2 aulas y 130 plazas",
+            "existen 3 aulas y 155 plazas"
+          ],
+          [
+            "Grand total",
+            "existen 6 aulas y 190 plazas",
+            "existen 10 aulas y 451 plazas",
+            "existen 16 aulas y 641 plazas"
           ]
         ]
       },

@@ -5834,6 +5834,25 @@ VALUES  SUM(ingresos) AS ingresos;
 
 {{query:I66 · PIVOT desde un script}}
 
+#### I67 · Frase con CONCAT, COUNT y SUM
+
+CONCAT compone una medida de texto: cada argumento puede ser un texto entrecomillado o una expresión con agregados. Aquí cuenta las existencias y suma sus unidades; los totales vuelven a agregar desde el origen.
+
+Palabras clave: `pivot`, `tabla dinámica`, `concat`, `count`, `sum`
+
+```sql
+-- CONCAT compone un texto con COUNT(*) y SUM(cantidad).
+PIVOT FROM existencias AS e
+INNER JOIN productos AS p ON p.id_producto = e.id_producto
+ROWS    p.es_activo
+COLUMNS e.cantidad >= 50 AS mucho_stock
+VALUES  CONCAT('existen ', COUNT(*), ' existencias y ', SUM(e.cantidad), ' unidades') AS frase
+TOTALS  ON ROWS GRAND
+        ON COLUMNS GRAND COMPUTE FROM SOURCE;
+```
+
+{{query:I67 · Frase con CONCAT, COUNT y SUM}}
+
 ### L · Léxico y alias
 
 #### L01 · Palabra reservada como alias de salida

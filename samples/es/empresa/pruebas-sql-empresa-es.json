@@ -1,7 +1,7 @@
 {
   "format": "sibyljson",
   "version": 2,
-  "name": "Pruebas SQL · Gestión empresarial (23 tablas, 505 consultas, 47 scripts)",
+  "name": "Pruebas SQL · Gestión empresarial (23 tablas, 506 consultas, 47 scripts)",
   "folders": [
     "A · Fundamentos y filtros",
     "B · Agregación y agrupación",
@@ -52083,6 +52083,48 @@
             "Worten",
             null,
             46481.51
+          ]
+        ]
+      },
+      "folder": "I · PIVOT",
+      "color": "#dcf1d4"
+    },
+    {
+      "name": "I67 · Frase con CONCAT, COUNT y SUM",
+      "description": "CONCAT compone una frase por celda con texto, COUNT(*) y SUM(cantidad): cuántas existencias y cuántas unidades hay en cada cruce.",
+      "keywords": [
+        "pivot",
+        "concat",
+        "count",
+        "sum",
+        "texto"
+      ],
+      "sql": "-- CONCAT compone un texto con COUNT(*) y SUM(cantidad).\nPIVOT FROM existencias AS e\nINNER JOIN productos AS p ON p.id_producto = e.id_producto\nROWS    p.es_activo\nCOLUMNS e.cantidad >= 50 AS mucho_stock\nVALUES  CONCAT('existen ', COUNT(*), ' existencias y ', SUM(e.cantidad), ' unidades') AS frase\nTOTALS  ON ROWS GRAND\n        ON COLUMNS GRAND COMPUTE FROM SOURCE;",
+      "assert": {
+        "columns": [
+          "p.es_activo",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "false",
+            null,
+            "existen 3 existencias y 739 unidades",
+            "existen 3 existencias y 739 unidades"
+          ],
+          [
+            "true",
+            "existen 18 existencias y 216 unidades",
+            "existen 138 existencias y 69898 unidades",
+            "existen 156 existencias y 70114 unidades"
+          ],
+          [
+            "Grand total",
+            "existen 18 existencias y 216 unidades",
+            "existen 141 existencias y 70637 unidades",
+            "existen 159 existencias y 70853 unidades"
           ]
         ]
       },

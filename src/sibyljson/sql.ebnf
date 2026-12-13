@@ -353,16 +353,27 @@ measure         = measure_expr ,
                   [ "AS" , identifier ] ,
                   [ "FILL" , fill_spec ] ;
 
-(* Derived measures: arithmetic over aggregates. At least one aggregate is
-   required in practice. Division by zero returns NULL. *)
+(* Measures: arithmetic over aggregates and CONCAT over texts and measures.
+   At least one aggregate is required in practice. Division by zero returns
+   NULL. *)
 measure_expr    = measure_term , { ( "+" | "-" ) , measure_term } ;
 
 measure_term    = measure_factor , { ( "*" | "/" ) , measure_factor } ;
 
 measure_factor  = aggregate
+                | concat
                 | number
+                | string
                 | "(" , measure_expr , ")"
                 | "-" , measure_factor ;
+
+(* CONCAT builds one text measure from quoted texts and aggregate
+   expressions: CONCAT('existen ', COUNT(*), ' elementos de ', SUM(tipos)).
+   Its arguments are full measure expressions, so numbers, aggregates and
+   nested CONCAT calls can be mixed. The host CONCAT rules apply: at least
+   one and at most nine arguments, and a NULL argument makes the result
+   NULL. A CONCAT measure cannot use SHOW. *)
+concat          = "CONCAT" , "(" , measure_expr , { "," , measure_expr } , ")" ;
 
 (* COUNT(*) is the only form with an asterisk. FILTER makes a measure
    conditional. *)
@@ -553,6 +564,10 @@ source_name_character
      aggregate over a simple column is named function_column (sum_amount);
      in any other case AS is required when the measure is used in ONLY or
      ORDER BY or when two measures collide.
+   - CONCAT composes a text measure from quoted texts and measure
+     expressions. It accepts between one and nine arguments, and a NULL
+     argument makes the whole measure NULL. CONCAT cannot use SHOW, but its
+     alias can be used in ONLY, ORDER BY, RANKED BY and KEEP.
    - ONLY names existing measures. SHOW only accepts a single SUM or COUNT
      without DISTINCT.
    - FILL of a measure wins over DEFAULT FILL.

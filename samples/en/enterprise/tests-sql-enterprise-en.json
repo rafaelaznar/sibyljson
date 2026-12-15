@@ -21,7 +21,8 @@
     "L · Lexer and aliases",
     "M · Scripts as tables",
     "N · EBNF limit cases",
-    "O · Macroqueries"
+    "O · Macroqueries",
+    "P · PIVOT ORDER BY with CASE"
   ],
   "folderParents": {
     "Indicators": "Business analysis",
@@ -61825,6 +61826,208 @@
       },
       "folder": "O · Macroqueries",
       "color": "#d3ecf3"
+    },
+    {
+      "name": "P01 · Searched CASE in the ROWS ORDER BY",
+      "description": "The row axis is sorted with a searched CASE over the city/segment dimension: the first value gets key 0 and the rest get key 1; the second criterion breaks ties in ascending order.",
+      "keywords": [
+        "enterprise",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows"
+      ],
+      "sql": "PIVOT FROM customers\nROWS segment\nORDER BY CASE WHEN segment = 'Retail' THEN 0 ELSE 1 END, segment ASC\nCOLUMNS is_active\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P02 · Simple CASE in the COLUMNS ORDER BY",
+      "description": "The column axis uses a simple CASE: it compares the dimension with the given value and puts that member first; the second criterion sorts the rest alphabetically.",
+      "keywords": [
+        "enterprise",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns"
+      ],
+      "sql": "PIVOT FROM customers\nROWS is_active\nCOLUMNS segment\nORDER BY CASE segment WHEN 'Retail' THEN 0 ELSE 1 END, segment ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "is_active",
+          "Retail",
+          "Corporate",
+          "Online",
+          "Public",
+          "VIP",
+          "Wholesale"
+        ],
+        "rows": [
+          [
+            "false",
+            1,
+            1,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "true",
+            6,
+            6,
+            6,
+            7,
+            7,
+            7
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P03 · CASE with an aggregate and a measure alias in the ROWS ORDER BY",
+      "description": "The CASE in ORDER BY combines the aggregate COUNT(*) and the measure alias n: row members are sorted by their aggregate values, not only by the dimension.",
+      "keywords": [
+        "enterprise",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows",
+        "aggregates"
+      ],
+      "sql": "PIVOT FROM customers\nROWS segment\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, segment ASC\nCOLUMNS is_active\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P04 · CASE with an aggregate in the COLUMNS ORDER BY",
+      "description": "Column ordering is decided by a CASE that evaluates the aggregate COUNT(*) for each column member; the second criterion keeps a stable order.",
+      "keywords": [
+        "enterprise",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns",
+        "aggregates"
+      ],
+      "sql": "PIVOT FROM customers\nROWS is_active\nCOLUMNS segment\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, segment ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "is_active",
+          "Corporate",
+          "Online",
+          "Public",
+          "Retail",
+          "VIP",
+          "Wholesale"
+        ],
+        "rows": [
+          [
+            "false",
+            1,
+            1,
+            null,
+            1,
+            null,
+            null
+          ],
+          [
+            "true",
+            6,
+            6,
+            7,
+            6,
+            7,
+            7
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
     }
   ],
   "scripts": [

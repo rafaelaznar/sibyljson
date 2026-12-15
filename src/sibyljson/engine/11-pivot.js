@@ -1419,10 +1419,247 @@
           PivotEngine.rebind(root, bound);
           return { kind: "measure", measure: null, root: root };
         } catch (err) {
-          throw new SqlValidationError(
-            I18n.t("pivot.validation.orderExpression", { expression: text }),
-            { hint: I18n.t("pivot.validation.orderExpressionHint") },
-          );
+          try {
+            return PivotEngine.compileExpressionCriterion(ast, axis, item);
+          } catch (expressionError) {
+            if (expressionError instanceof SqlValidationError) {
+              throw expressionError;
+            }
+            throw new SqlValidationError(
+              I18n.t("pivot.validation.orderExpression", { expression: text }),
+              { hint: I18n.t("pivot.validation.orderExpressionHint") },
+            );
+          }
+        }
+      },
+
+      /** Parses an ORDER BY / RANKED BY expression with the full SQL expression
+       *  grammar (CASE, comparisons, scalar functions…) and annotates the
+       *  references that are not inside an aggregate: dimensions of this axis
+       *  and measure aliases. It is used when the expression is not a plain
+       *  measure expression (for example, a CASE used to sort member labels). */
+      compileExpressionCriterion(ast, axis, item) {
+        const rendered = PivotEngine.renderExpression(item.expr);
+        let expression;
+        try {
+          const parsed = new SqlParser(`SELECT ${rendered}`).parse();
+          if (parsed.columns.length !== 1 || parsed.columns[0].alias
+            || parsed.from || parsed.joins.length || parsed.where
+            || parsed.groupBy.length || parsed.having || parsed.distinct
+            || parsed.orderBy.length || parsed.limit !== null || parsed.offset !== null) {
+            throw new Error("not a single expression");
+          }
+          expression = parsed.columns[0].expr;
+        } catch (err) {
+          throw new Error("invalid ORDER BY expression");
+        }
+        const dims = PivotEngine.dimensions(axis);
+        const measureRefs = [];
+        const aggregateNodes = [];
+        const simpleColumn = (text) => {
+          const match = /^([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?$/.exec(text.trim());
+          return match ? { table: match[1] && match[2] ? match[1] : null, name: match[2] || match[1] } : null;
+        };
+        const dimensionIndex = (node) => {
+          const lowerName = String(node.name).toLowerCase();
+          const lowerQualified = node.table ? `${String(node.table).toLowerCase()}.${lowerName}` : lowerName;
+          for (let index = 0; index < dims.length; index += 1) {
+            const dim = dims[index];
+            if (dim.alias && String(dim.alias).toLowerCase() === lowerName) {
+              return index;
+            }
+            const text = String(dim.expr.text).trim();
+            if (text.toLowerCase() === lowerQualified || (!node.table && text.toLowerCase() === lowerName)) {
+              return index;
+            }
+            const simple = simpleColumn(text);
+            if (simple && simple.name.toLowerCase() === lowerName
+              && (!node.table || !simple.table || simple.table.toLowerCase() === String(node.table).toLowerCase())) {
+              return index;
+            }
+          }
+          return -1;
+        };
+        const measureIndex = (node) => {
+          if (node.table) {
+            return -1;
+          }
+          return ast.values.findIndex((candidate) => PivotEngine.measureName(candidate).toLowerCase() === String(node.name).toLowerCase());
+        };
+        const walk = (node, insideAggregate) => {
+          if (!node || typeof node !== "object") {
+            return;
+          }
+          if (node.type === "literal") {
+            return;
+          }
+          if (node.type === "column") {
+            if (insideAggregate) {
+              return;
+            }
+            const dimIndex = dimensionIndex(node);
+            if (dimIndex >= 0) {
+              node.source = "__pivot_dims";
+              node.field = `__d${dimIndex}`;
+              delete node.meta;
+              return;
+            }
+            const valueIndex = measureIndex(node);
+            if (valueIndex >= 0) {
+              const field = `__m${measureRefs.length}`;
+              node.source = "__pivot_measures";
+              node.field = field;
+              delete node.meta;
+              measureRefs.push({ field: field, measure: ast.values[valueIndex] });
+              return;
+            }
+            throw new SqlValidationError(
+              I18n.t("pivot.validation.orderExpression", { expression: item.expr.text.trim() }),
+              { hint: I18n.t("pivot.validation.orderExpressionHint") },
+            );
+          }
+          if (node.type === "call") {
+            const name = String(node.name).toUpperCase();
+            if (PivotEngine.AGGREGATES[name]) {
+              if (insideAggregate) {
+                throw new SqlValidationError(
+                  I18n.t("sqlValidator.aggregateNested", { functionName: name }),
+                  { hint: I18n.t("sqlValidator.aggregateNestedHint") },
+                );
+              }
+              const star = node.args.length === 1 && node.args[0].type === "star";
+              if (star && name !== "COUNT") {
+                throw new SqlValidationError(
+                  I18n.t("pivot.validation.starOnlyCount", { name: name }),
+                  { hint: I18n.t("pivot.validation.starOnlyCountHint") },
+                );
+              }
+              if (star && node.distinct) {
+                throw new SqlValidationError(I18n.t("pivot.validation.distinctStar"), {});
+              }
+              node.func = name;
+              node.fn = name;
+              node.isAggregate = true;
+              node.star = star;
+              node.distinct = Boolean(node.distinct);
+              node.argSql = star ? null : PivotEngine.renderSqlExpression(node.args[0]);
+              node.filterSql = null;
+              node.arg = null;
+              node.filter = null;
+              node.argSlot = null;
+              node.filterSlot = null;
+              aggregateNodes.push(node);
+              return;
+            }
+            node.func = name;
+            node.isAggregate = false;
+            (node.args || []).forEach((arg) => walk(arg, insideAggregate));
+            return;
+          }
+          if (node.type === "case") {
+            walk(node.operand, insideAggregate);
+            (node.whens || []).forEach((branch) => {
+              walk(branch.when, insideAggregate);
+              walk(branch.then, insideAggregate);
+            });
+            walk(node.else, insideAggregate);
+            return;
+          }
+          if (node.type === "binary") {
+            walk(node.left, insideAggregate);
+            walk(node.right, insideAggregate);
+            return;
+          }
+          if (node.type === "unary") {
+            walk(node.operand, insideAggregate);
+            return;
+          }
+          if (node.type === "isnull") {
+            walk(node.expr, insideAggregate);
+            return;
+          }
+          if (node.type === "between") {
+            walk(node.expr, insideAggregate);
+            walk(node.low, insideAggregate);
+            walk(node.high, insideAggregate);
+            return;
+          }
+          if (node.type === "like") {
+            walk(node.expr, insideAggregate);
+            walk(node.pattern, insideAggregate);
+            return;
+          }
+          if (node.type === "in") {
+            walk(node.expr, insideAggregate);
+            if (node.param) {
+              return;
+            }
+            if (node.query) {
+              throw new Error("subqueries are not supported in an ORDER BY expression");
+            }
+            (node.values || []).forEach((value) => walk(value, insideAggregate));
+            return;
+          }
+          if (node.type === "param") {
+            throw new Error("unbound parameter in ORDER BY expression");
+          }
+          throw new Error("expression is not supported in ORDER BY");
+        };
+        walk(expression, false);
+        return {
+          kind: "expression",
+          expr: expression,
+          measureRefs: measureRefs,
+          aggregateNodes: aggregateNodes,
+        };
+      },
+
+      /** Renders a SQL expression AST to the SQL text selected for an
+       *  aggregate argument or FILTER used by an ORDER BY criterion. */
+      renderSqlExpression(node) {
+        if (!node || typeof node !== "object") {
+          return "";
+        }
+        switch (node.type) {
+          case "literal":
+            if (node.value === null) {
+              return "NULL";
+            }
+            if (typeof node.value === "boolean") {
+              return node.value ? "TRUE" : "FALSE";
+            }
+            if (typeof node.value === "number") {
+              return String(node.value);
+            }
+            return SqlParams.sqlLiteral(node.value);
+          case "column":
+            return `${node.table ? `${node.table}.` : ""}${node.name}`;
+          case "star":
+            return "*";
+          case "unary":
+            return node.op === "not" ? `NOT (${PivotEngine.renderSqlExpression(node.operand)})` : `(${node.op}${PivotEngine.renderSqlExpression(node.operand)})`;
+          case "binary":
+            return `(${PivotEngine.renderSqlExpression(node.left)} ${node.op} ${PivotEngine.renderSqlExpression(node.right)})`;
+          case "call":
+            return `${node.name}(${node.distinct ? "DISTINCT " : ""}${(node.args || []).map((arg) => PivotEngine.renderSqlExpression(arg)).join(", ")})`;
+          case "case": {
+            const operand = node.operand ? `${PivotEngine.renderSqlExpression(node.operand)} ` : "";
+            const branches = node.whens.map((branch) => `WHEN ${PivotEngine.renderSqlExpression(branch.when)} THEN ${PivotEngine.renderSqlExpression(branch.then)}`).join(" ");
+            const otherwise = node.else ? ` ELSE ${PivotEngine.renderSqlExpression(node.else)}` : "";
+            return `(CASE ${operand}${branches}${otherwise} END)`;
+          }
+          case "isnull":
+            return `(${PivotEngine.renderSqlExpression(node.expr)} IS ${node.not ? "NOT " : ""}NULL)`;
+          case "between":
+            return `(${PivotEngine.renderSqlExpression(node.expr)} ${node.not ? "NOT " : ""}BETWEEN ${PivotEngine.renderSqlExpression(node.low)} AND ${PivotEngine.renderSqlExpression(node.high)})`;
+          case "like": {
+            const escape = node.escape === null || node.escape === undefined ? "" : ` ESCAPE ${SqlParams.sqlLiteral(node.escape)}`;
+            return `(${PivotEngine.renderSqlExpression(node.expr)} ${node.not ? "NOT " : ""}LIKE ${PivotEngine.renderSqlExpression(node.pattern)}${escape})`;
+          }
+          case "in":
+            return `(${PivotEngine.renderSqlExpression(node.expr)} ${node.not ? "NOT " : ""}IN (${(node.values || []).map((value) => PivotEngine.renderSqlExpression(value)).join(", ")}))`;
+          default:
+            throw new Error("unsupported expression inside an aggregate");
         }
       },
 
@@ -1666,11 +1903,87 @@
           visit(node.operand);
           (node.args || []).forEach(visit);
         };
+        const visitExpression = (node) => {
+          if (!node || typeof node !== "object") {
+            return;
+          }
+          if (node.type === "call" && node.isAggregate) {
+            if (seen.has(node)) {
+              return;
+            }
+            seen.add(node);
+            this.aggregates.push(node);
+            if (!node.star) {
+              node.argSlot = this.slots;
+              this.slots += 1;
+            }
+            if (node.filterSql) {
+              node.filterSlot = this.slots;
+              this.slots += 1;
+            } else {
+              node.filterSlot = null;
+            }
+            return;
+          }
+          if (node.type === "case") {
+            visitExpression(node.operand);
+            (node.whens || []).forEach((branch) => {
+              visitExpression(branch.when);
+              visitExpression(branch.then);
+            });
+            visitExpression(node.else);
+            return;
+          }
+          if (node.type === "binary") {
+            visitExpression(node.left);
+            visitExpression(node.right);
+            return;
+          }
+          if (node.type === "unary") {
+            visitExpression(node.operand);
+            return;
+          }
+          if (node.type === "isnull") {
+            visitExpression(node.expr);
+            return;
+          }
+          if (node.type === "between") {
+            visitExpression(node.expr);
+            visitExpression(node.low);
+            visitExpression(node.high);
+            return;
+          }
+          if (node.type === "like") {
+            visitExpression(node.expr);
+            visitExpression(node.pattern);
+            return;
+          }
+          if (node.type === "in") {
+            visitExpression(node.expr);
+            (node.values || []).forEach(visitExpression);
+            return;
+          }
+          if (node.type === "call") {
+            (node.args || []).forEach(visitExpression);
+          }
+        };
         this.ast.values.forEach((measure) => visit(measure.root));
         [this.ast.row, this.ast.col].forEach((axis) => {
-          axis.orderBy.forEach((item) => visit(item.crit && item.crit.root));
+          axis.orderBy.forEach((item) => {
+            if (item.crit && item.crit.kind === "expression") {
+              visitExpression(item.crit.expr);
+            } else {
+              visit(item.crit && item.crit.root);
+            }
+          });
           if (axis.limit) {
-            axis.limit.ranked.forEach((item) => visit(item.crit && item.crit.root));
+            axis.limit.ranked.forEach((item) => {
+              if (item.crit && item.crit.kind === "expression") {
+                visitExpression(item.crit.expr);
+              } else {
+                visit(item.crit && item.crit.root);
+              }
+            });
           }
         });
       }
@@ -1683,11 +1996,17 @@
         this.ast.row.dims.forEach((dim, index) => selects.push(`${PivotEngine.renderExpression(dim.expr)} AS __pr${index}`));
         this.ast.col.dims.forEach((dim, index) => selects.push(`${PivotEngine.renderExpression(dim.expr)} AS __pc${index}`));
         this.aggregates.forEach((node, index) => {
-          if (!node.star && node.arg && node.argSlot !== null) {
-            selects.push(`${PivotEngine.renderExpression(node.arg)} AS __pa${node.argSlot}`);
+          if (!node.star && node.argSlot !== null) {
+            const arg = node.argSql !== undefined && node.argSql !== null
+              ? node.argSql
+              : PivotEngine.renderExpression(node.arg);
+            selects.push(`${arg} AS __pa${node.argSlot}`);
           }
-          if (node.filter && node.filterSlot !== null) {
-            selects.push(`${PivotEngine.renderExpression(node.filter)} AS __pf${node.filterSlot}`);
+          if (node.filterSlot !== null) {
+            const filter = node.filterSql !== undefined && node.filterSql !== null
+              ? node.filterSql
+              : PivotEngine.renderExpression(node.filter);
+            selects.push(`${filter} AS __pf${node.filterSlot}`);
           }
         });
         if (selects.length === 0) {
@@ -1857,6 +2176,29 @@
         }
       }
 
+      /** Evaluates a full SQL-expression criterion (for example a CASE) for
+       *  one member or group: dimension references are the values of this
+       *  axis and measure aliases and aggregates are computed from its rows. */
+      evalCriterion(crit, values, rows) {
+        const dimensions = {};
+        values.forEach((value, index) => {
+          dimensions[`__d${index}`] = value;
+        });
+        const measures = {};
+        crit.measureRefs.forEach((ref) => {
+          measures[ref.field] = this.evalRoot(ref.measure.root, rows);
+        });
+        const aggregates = new Map();
+        crit.aggregateNodes.forEach((node) => {
+          aggregates.set(node, this.evalAggregate(node, rows));
+        });
+        return SqlExecutor.evalExpr(crit.expr, {
+          sources: { __pivot_dims: dimensions, __pivot_measures: measures },
+          aggregates: aggregates,
+          outer: null,
+        });
+      }
+
       evalAggregate(node, rows) {
         let selected = rows;
         if (node.filterSlot !== null) {
@@ -1982,6 +2324,9 @@
             }
             left = leftValues[crit.index];
             right = rightValues[crit.index];
+          } else if (crit.kind === "expression") {
+            left = this.evalCriterion(crit, leftValues, leftRows);
+            right = this.evalCriterion(crit, rightValues, rightRows);
           } else {
             left = this.evalRoot(crit.root, leftRows);
             right = this.evalRoot(crit.root, rightRows);

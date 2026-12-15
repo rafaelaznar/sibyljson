@@ -1,8 +1,8 @@
-# SQL tests · Enterprise management (23 tables, 572 queries, 47 scripts)
+# SQL tests · Enterprise management (23 tables, 576 queries, 47 scripts)
 
 Document generated from `tests-sql-enterprise-en.json`.
 
-**Contents:** 23 tables · 572 queries · 47 scripts.
+**Contents:** 23 tables · 576 queries · 47 scripts.
 
 > Load `tests-sql-enterprise-en.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -7394,6 +7394,72 @@ LIMIT 50 OFFSET 0;
 ```
 
 {{query:O02 · Macroquery for purchases and suppliers}}
+
+### P · PIVOT ORDER BY with CASE
+
+#### P01 · Searched CASE in the ROWS ORDER BY
+
+The row axis is sorted with a searched CASE over the city/segment dimension: the first value gets key 0 and the rest get key 1; the second criterion breaks ties in ascending order.
+
+Keywords: `enterprise`, `pivot`, `pivot`, `case`, `order-by`, `rows`
+
+```sql
+PIVOT FROM customers
+ROWS segment
+ORDER BY CASE WHEN segment = 'Retail' THEN 0 ELSE 1 END, segment ASC
+COLUMNS is_active
+VALUES COUNT(*) AS n
+```
+
+{{query:P01 · Searched CASE in the ROWS ORDER BY}}
+
+#### P02 · Simple CASE in the COLUMNS ORDER BY
+
+The column axis uses a simple CASE: it compares the dimension with the given value and puts that member first; the second criterion sorts the rest alphabetically.
+
+Keywords: `enterprise`, `pivot`, `pivot`, `case`, `order-by`, `columns`
+
+```sql
+PIVOT FROM customers
+ROWS is_active
+COLUMNS segment
+ORDER BY CASE segment WHEN 'Retail' THEN 0 ELSE 1 END, segment ASC
+VALUES COUNT(*) AS n
+```
+
+{{query:P02 · Simple CASE in the COLUMNS ORDER BY}}
+
+#### P03 · CASE with an aggregate and a measure alias in the ROWS ORDER BY
+
+The CASE in ORDER BY combines the aggregate COUNT(*) and the measure alias n: row members are sorted by their aggregate values, not only by the dimension.
+
+Keywords: `enterprise`, `pivot`, `pivot`, `case`, `order-by`, `rows`, `aggregates`
+
+```sql
+PIVOT FROM customers
+ROWS segment
+ORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, segment ASC
+COLUMNS is_active
+VALUES COUNT(*) AS n
+```
+
+{{query:P03 · CASE with an aggregate and a measure alias in the ROWS ORDER BY}}
+
+#### P04 · CASE with an aggregate in the COLUMNS ORDER BY
+
+Column ordering is decided by a CASE that evaluates the aggregate COUNT(*) for each column member; the second criterion keeps a stable order.
+
+Keywords: `enterprise`, `pivot`, `pivot`, `case`, `order-by`, `columns`, `aggregates`
+
+```sql
+PIVOT FROM customers
+ROWS is_active
+COLUMNS segment
+ORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, segment ASC
+VALUES COUNT(*) AS n
+```
+
+{{query:P04 · CASE with an aggregate in the COLUMNS ORDER BY}}
 
 ## Scripts
 

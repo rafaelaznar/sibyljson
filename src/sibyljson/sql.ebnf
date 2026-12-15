@@ -566,7 +566,12 @@ source_name_character
    - KEEP is per axis. It filters members, not cells; each axis is
      independent of the other. KEEP, ORDER BY and RANKED BY of an axis only
      reference dimensions of that axis (by alias or expression) and may use
-     aggregates and measure aliases.
+     aggregates and measure aliases. ORDER BY and RANKED BY also accept
+     general expressions, including searched or simple CASE, comparisons,
+     logical operators, IN/BETWEEN/LIKE and the supported scalar functions.
+     A CASE is evaluated per member or group with the dimension values of
+     the axis and the aggregate rows of that member; outside an aggregate a
+     column must name a dimension of the axis or a measure alias.
    - Dimensions cannot contain aggregates.
    - MEASURES appears at most once between the two axes; both axes cannot be
      only MEASURES. Without MEASURES, several measures go at the innermost

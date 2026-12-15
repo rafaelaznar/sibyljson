@@ -23,7 +23,8 @@
     "H · Scripts como tablas",
     "I · Parámetros",
     "N · Casos límite de la EBNF",
-    "O · Macroconsultas"
+    "O · Macroconsultas",
+    "P · ORDER BY de PIVOT con CASE"
   ],
   "folderParents": {
     "Relaciones y conjuntos": "Consultas y análisis",
@@ -31306,6 +31307,224 @@
       },
       "folder": "O · Macroconsultas",
       "color": "#d3ecf3"
+    },
+    {
+      "name": "P01 · CASE buscado en ORDER BY de ROWS",
+      "description": "El eje de filas se ordena con un CASE buscado sobre la dimensión ciudad/segmento: el primer valor recibe la clave 0 y el resto la clave 1; el segundo criterio desempata en orden ascendente.",
+      "keywords": [
+        "salud",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows"
+      ],
+      "sql": "PIVOT FROM hospitales\nROWS ciudad\nORDER BY CASE WHEN ciudad = 'Madrid' THEN 0 ELSE 1 END, ciudad ASC\nCOLUMNS es_universitario\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P02 · CASE simple en ORDER BY de COLUMNS",
+      "description": "El eje de columnas usa un CASE simple: compara la dimensión con el valor indicado y coloca ese miembro primero; el segundo criterio ordena el resto alfabéticamente.",
+      "keywords": [
+        "salud",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns"
+      ],
+      "sql": "PIVOT FROM hospitales\nROWS es_universitario\nCOLUMNS ciudad\nORDER BY CASE ciudad WHEN 'Madrid' THEN 0 ELSE 1 END, ciudad ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "es_universitario",
+          "Madrid",
+          "Barcelona",
+          "Bilbao",
+          "Bogotá",
+          "Quito",
+          "Sevilla",
+          "Valencia"
+        ],
+        "rows": [
+          [
+            "false",
+            null,
+            null,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            "true",
+            1,
+            1,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P03 · CASE con agregado y alias de medida en ORDER BY de ROWS",
+      "description": "El CASE del ORDER BY combina el agregado COUNT(*) y el alias de la medida n: así se ordenan los miembros del eje de filas según sus valores agregados y no solo por la dimensión.",
+      "keywords": [
+        "salud",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows",
+        "agregados"
+      ],
+      "sql": "PIVOT FROM hospitales\nROWS ciudad\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, ciudad ASC\nCOLUMNS es_universitario\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P04 · CASE con agregado en ORDER BY de COLUMNS",
+      "description": "El orden de las columnas se decide con un CASE que evalúa el agregado COUNT(*) por cada miembro del eje de columnas; el segundo criterio conserva un orden estable.",
+      "keywords": [
+        "salud",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns",
+        "agregados"
+      ],
+      "sql": "PIVOT FROM hospitales\nROWS es_universitario\nCOLUMNS ciudad\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, ciudad ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "es_universitario",
+          "Barcelona",
+          "Bilbao",
+          "Bogotá",
+          "Madrid",
+          "Quito",
+          "Sevilla",
+          "Valencia"
+        ],
+        "rows": [
+          [
+            "false",
+            null,
+            1,
+            1,
+            null,
+            1,
+            1,
+            1
+          ],
+          [
+            "true",
+            1,
+            null,
+            null,
+            1,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
     }
   ],
   "scripts": [

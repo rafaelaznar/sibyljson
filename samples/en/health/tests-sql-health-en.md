@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 355 queries, 42 scripts)
+# SQL tests · Health and hospitals (20 tables, 359 queries, 42 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 355 queries · 42 scripts.
+**Contents:** 20 tables · 359 queries · 42 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -4742,6 +4742,72 @@ LIMIT 50 OFFSET 0;
 ```
 
 {{query:O02 · Macroquery for interventions and doctors}}
+
+### P · PIVOT ORDER BY with CASE
+
+#### P01 · Searched CASE in the ROWS ORDER BY
+
+The row axis is sorted with a searched CASE over the city/segment dimension: the first value gets key 0 and the rest get key 1; the second criterion breaks ties in ascending order.
+
+Keywords: `health`, `pivot`, `pivot`, `case`, `order-by`, `rows`
+
+```sql
+PIVOT FROM hospitals
+ROWS city
+ORDER BY CASE WHEN city = 'Madrid' THEN 0 ELSE 1 END, city ASC
+COLUMNS is_university
+VALUES COUNT(*) AS n
+```
+
+{{query:P01 · Searched CASE in the ROWS ORDER BY}}
+
+#### P02 · Simple CASE in the COLUMNS ORDER BY
+
+The column axis uses a simple CASE: it compares the dimension with the given value and puts that member first; the second criterion sorts the rest alphabetically.
+
+Keywords: `health`, `pivot`, `pivot`, `case`, `order-by`, `columns`
+
+```sql
+PIVOT FROM hospitals
+ROWS is_university
+COLUMNS city
+ORDER BY CASE city WHEN 'Madrid' THEN 0 ELSE 1 END, city ASC
+VALUES COUNT(*) AS n
+```
+
+{{query:P02 · Simple CASE in the COLUMNS ORDER BY}}
+
+#### P03 · CASE with an aggregate and a measure alias in the ROWS ORDER BY
+
+The CASE in ORDER BY combines the aggregate COUNT(*) and the measure alias n: row members are sorted by their aggregate values, not only by the dimension.
+
+Keywords: `health`, `pivot`, `pivot`, `case`, `order-by`, `rows`, `aggregates`
+
+```sql
+PIVOT FROM hospitals
+ROWS city
+ORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, city ASC
+COLUMNS is_university
+VALUES COUNT(*) AS n
+```
+
+{{query:P03 · CASE with an aggregate and a measure alias in the ROWS ORDER BY}}
+
+#### P04 · CASE with an aggregate in the COLUMNS ORDER BY
+
+Column ordering is decided by a CASE that evaluates the aggregate COUNT(*) for each column member; the second criterion keeps a stable order.
+
+Keywords: `health`, `pivot`, `pivot`, `case`, `order-by`, `columns`, `aggregates`
+
+```sql
+PIVOT FROM hospitals
+ROWS is_university
+COLUMNS city
+ORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, city ASC
+VALUES COUNT(*) AS n
+```
+
+{{query:P04 · CASE with an aggregate in the COLUMNS ORDER BY}}
 
 ## Scripts
 

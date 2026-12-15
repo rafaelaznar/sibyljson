@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 355 consultas, 42 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 359 consultas, 42 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 355 consultas · 42 scripts.
+**Contenido:** 20 tablas · 359 consultas · 42 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -4742,6 +4742,72 @@ LIMIT 50 OFFSET 0;
 ```
 
 {{query:O02 · Macroconsulta de intervenciones y médicos}}
+
+### P · ORDER BY de PIVOT con CASE
+
+#### P01 · CASE buscado en ORDER BY de ROWS
+
+El eje de filas se ordena con un CASE buscado sobre la dimensión ciudad/segmento: el primer valor recibe la clave 0 y el resto la clave 1; el segundo criterio desempata en orden ascendente.
+
+Palabras clave: `salud`, `pivot`, `pivot`, `case`, `order-by`, `rows`
+
+```sql
+PIVOT FROM hospitales
+ROWS ciudad
+ORDER BY CASE WHEN ciudad = 'Madrid' THEN 0 ELSE 1 END, ciudad ASC
+COLUMNS es_universitario
+VALUES COUNT(*) AS n
+```
+
+{{query:P01 · CASE buscado en ORDER BY de ROWS}}
+
+#### P02 · CASE simple en ORDER BY de COLUMNS
+
+El eje de columnas usa un CASE simple: compara la dimensión con el valor indicado y coloca ese miembro primero; el segundo criterio ordena el resto alfabéticamente.
+
+Palabras clave: `salud`, `pivot`, `pivot`, `case`, `order-by`, `columns`
+
+```sql
+PIVOT FROM hospitales
+ROWS es_universitario
+COLUMNS ciudad
+ORDER BY CASE ciudad WHEN 'Madrid' THEN 0 ELSE 1 END, ciudad ASC
+VALUES COUNT(*) AS n
+```
+
+{{query:P02 · CASE simple en ORDER BY de COLUMNS}}
+
+#### P03 · CASE con agregado y alias de medida en ORDER BY de ROWS
+
+El CASE del ORDER BY combina el agregado COUNT(*) y el alias de la medida n: así se ordenan los miembros del eje de filas según sus valores agregados y no solo por la dimensión.
+
+Palabras clave: `salud`, `pivot`, `pivot`, `case`, `order-by`, `rows`, `agregados`
+
+```sql
+PIVOT FROM hospitales
+ROWS ciudad
+ORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, ciudad ASC
+COLUMNS es_universitario
+VALUES COUNT(*) AS n
+```
+
+{{query:P03 · CASE con agregado y alias de medida en ORDER BY de ROWS}}
+
+#### P04 · CASE con agregado en ORDER BY de COLUMNS
+
+El orden de las columnas se decide con un CASE que evalúa el agregado COUNT(*) por cada miembro del eje de columnas; el segundo criterio conserva un orden estable.
+
+Palabras clave: `salud`, `pivot`, `pivot`, `case`, `order-by`, `columns`, `agregados`
+
+```sql
+PIVOT FROM hospitales
+ROWS es_universitario
+COLUMNS ciudad
+ORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, ciudad ASC
+VALUES COUNT(*) AS n
+```
+
+{{query:P04 · CASE con agregado en ORDER BY de COLUMNS}}
 
 ## Scripts
 

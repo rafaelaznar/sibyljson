@@ -23,7 +23,8 @@
     "H · Scripts as tables",
     "I · Parameters",
     "N · EBNF limit cases",
-    "O · Macroqueries"
+    "O · Macroqueries",
+    "P · PIVOT ORDER BY with CASE"
   ],
   "folderParents": {
     "Relations and sets": "Queries and analysis",
@@ -31307,6 +31308,224 @@
       },
       "folder": "O · Macroqueries",
       "color": "#d3ecf3"
+    },
+    {
+      "name": "P01 · Searched CASE in the ROWS ORDER BY",
+      "description": "The row axis is sorted with a searched CASE over the city/segment dimension: the first value gets key 0 and the rest get key 1; the second criterion breaks ties in ascending order.",
+      "keywords": [
+        "health",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows"
+      ],
+      "sql": "PIVOT FROM hospitals\nROWS city\nORDER BY CASE WHEN city = 'Madrid' THEN 0 ELSE 1 END, city ASC\nCOLUMNS is_university\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P02 · Simple CASE in the COLUMNS ORDER BY",
+      "description": "The column axis uses a simple CASE: it compares the dimension with the given value and puts that member first; the second criterion sorts the rest alphabetically.",
+      "keywords": [
+        "health",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns"
+      ],
+      "sql": "PIVOT FROM hospitals\nROWS is_university\nCOLUMNS city\nORDER BY CASE city WHEN 'Madrid' THEN 0 ELSE 1 END, city ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "is_university",
+          "Madrid",
+          "Barcelona",
+          "Bilbao",
+          "Bogotá",
+          "Quito",
+          "Sevilla",
+          "Valencia"
+        ],
+        "rows": [
+          [
+            "false",
+            null,
+            null,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            "true",
+            1,
+            1,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P03 · CASE with an aggregate and a measure alias in the ROWS ORDER BY",
+      "description": "The CASE in ORDER BY combines the aggregate COUNT(*) and the measure alias n: row members are sorted by their aggregate values, not only by the dimension.",
+      "keywords": [
+        "health",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows",
+        "aggregates"
+      ],
+      "sql": "PIVOT FROM hospitals\nROWS city\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, city ASC\nCOLUMNS is_university\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P04 · CASE with an aggregate in the COLUMNS ORDER BY",
+      "description": "Column ordering is decided by a CASE that evaluates the aggregate COUNT(*) for each column member; the second criterion keeps a stable order.",
+      "keywords": [
+        "health",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns",
+        "aggregates"
+      ],
+      "sql": "PIVOT FROM hospitals\nROWS is_university\nCOLUMNS city\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, city ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "is_university",
+          "Barcelona",
+          "Bilbao",
+          "Bogotá",
+          "Madrid",
+          "Quito",
+          "Sevilla",
+          "Valencia"
+        ],
+        "rows": [
+          [
+            "false",
+            null,
+            1,
+            1,
+            null,
+            1,
+            1,
+            1
+          ],
+          [
+            "true",
+            1,
+            null,
+            null,
+            1,
+            null,
+            null,
+            null
+          ]
+        ]
+      },
+      "folder": "P · PIVOT ORDER BY with CASE",
+      "color": "#dde5fa"
     }
   ],
   "scripts": [

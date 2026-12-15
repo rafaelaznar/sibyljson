@@ -21,7 +21,8 @@
     "L · Léxico y alias",
     "M · Scripts como tablas",
     "N · Casos límite de la EBNF",
-    "O · Macroconsultas"
+    "O · Macroconsultas",
+    "P · ORDER BY de PIVOT con CASE"
   ],
   "folderParents": {
     "Indicadores": "Análisis de negocio",
@@ -61821,6 +61822,208 @@
       },
       "folder": "O · Macroconsultas",
       "color": "#d3ecf3"
+    },
+    {
+      "name": "P01 · CASE buscado en ORDER BY de ROWS",
+      "description": "El eje de filas se ordena con un CASE buscado sobre la dimensión ciudad/segmento: el primer valor recibe la clave 0 y el resto la clave 1; el segundo criterio desempata en orden ascendente.",
+      "keywords": [
+        "empresa",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows"
+      ],
+      "sql": "PIVOT FROM clientes\nROWS segmento\nORDER BY CASE WHEN segmento = 'Minorista' THEN 0 ELSE 1 END, segmento ASC\nCOLUMNS es_activo\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "segmento",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Minorista",
+            1,
+            6
+          ],
+          [
+            "Corporativo",
+            1,
+            6
+          ],
+          [
+            "En línea",
+            1,
+            6
+          ],
+          [
+            "Mayorista",
+            null,
+            7
+          ],
+          [
+            "Público",
+            null,
+            7
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P02 · CASE simple en ORDER BY de COLUMNS",
+      "description": "El eje de columnas usa un CASE simple: compara la dimensión con el valor indicado y coloca ese miembro primero; el segundo criterio ordena el resto alfabéticamente.",
+      "keywords": [
+        "empresa",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns"
+      ],
+      "sql": "PIVOT FROM clientes\nROWS es_activo\nCOLUMNS segmento\nORDER BY CASE segmento WHEN 'Minorista' THEN 0 ELSE 1 END, segmento ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "es_activo",
+          "Minorista",
+          "Corporativo",
+          "En línea",
+          "Mayorista",
+          "Público",
+          "VIP"
+        ],
+        "rows": [
+          [
+            "false",
+            1,
+            1,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "true",
+            6,
+            6,
+            6,
+            7,
+            7,
+            7
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P03 · CASE con agregado y alias de medida en ORDER BY de ROWS",
+      "description": "El CASE del ORDER BY combina el agregado COUNT(*) y el alias de la medida n: así se ordenan los miembros del eje de filas según sus valores agregados y no solo por la dimensión.",
+      "keywords": [
+        "empresa",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "rows",
+        "agregados"
+      ],
+      "sql": "PIVOT FROM clientes\nROWS segmento\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 WHEN n > 0 THEN 1 ELSE 2 END, segmento ASC\nCOLUMNS es_activo\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "segmento",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporativo",
+            1,
+            6
+          ],
+          [
+            "En línea",
+            1,
+            6
+          ],
+          [
+            "Mayorista",
+            null,
+            7
+          ],
+          [
+            "Minorista",
+            1,
+            6
+          ],
+          [
+            "Público",
+            null,
+            7
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
+    },
+    {
+      "name": "P04 · CASE con agregado en ORDER BY de COLUMNS",
+      "description": "El orden de las columnas se decide con un CASE que evalúa el agregado COUNT(*) por cada miembro del eje de columnas; el segundo criterio conserva un orden estable.",
+      "keywords": [
+        "empresa",
+        "pivot",
+        "pivot",
+        "case",
+        "order-by",
+        "columns",
+        "agregados"
+      ],
+      "sql": "PIVOT FROM clientes\nROWS es_activo\nCOLUMNS segmento\nORDER BY CASE WHEN COUNT(*) > 1 THEN 0 ELSE 1 END, segmento ASC\nVALUES COUNT(*) AS n",
+      "assert": {
+        "columns": [
+          "es_activo",
+          "Corporativo",
+          "En línea",
+          "Mayorista",
+          "Minorista",
+          "Público",
+          "VIP"
+        ],
+        "rows": [
+          [
+            "false",
+            1,
+            1,
+            null,
+            1,
+            null,
+            null
+          ],
+          [
+            "true",
+            6,
+            6,
+            7,
+            6,
+            7,
+            7
+          ]
+        ]
+      },
+      "folder": "P · ORDER BY de PIVOT con CASE",
+      "color": "#dde5fa"
     }
   ],
   "scripts": [

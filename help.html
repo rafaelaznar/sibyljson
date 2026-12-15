@@ -1693,7 +1693,7 @@ Total     380   465              Total    380   465    845</pre>
 <li><code>LIMIT n</code> conserva los n primeros miembros de la última dimensión del eje. <code>RANKED BY expresión DESC|ASC</code> elige el criterio; si falta, se usa el <code>ORDER BY</code> del eje, y si tampoco hay, es un error.</li>
 <li><code>OTHERS AS 'x'</code> agrupa el resto en un miembro sintético al final; sin <code>OTHERS</code>, los excluidos simplemente no aparecen.</li>
 <li><code>WITHIN PARENT</code> aplica el LIMIT dentro de cada grupo del nivel anterior; exige al menos dos dimensiones.</li>
-<li><code>ORDER BY</code> de cada eje es jerárquico y se aplica después de agregar; admite dimensiones, medidas y <code>NULLS FIRST|LAST</code>. Sin <code>ORDER BY</code>, cada nivel va en orden ascendente con <code>NULLS LAST</code>.</li>
+<li><code>ORDER BY</code> de cada eje es jerárquico y se aplica después de agregar; admite dimensiones, medidas, expresiones <code>CASE</code> (simples o buscadas), comparaciones, funciones escalares, agregados y alias de medida, y <code>NULLS FIRST|LAST</code>. Sin <code>ORDER BY</code>, cada nivel va en orden ascendente con <code>NULLS LAST</code>.</li>
 </ul>
 </section>
 <section>
@@ -1722,6 +1722,13 @@ COLUMNS fiscal_year
 VALUES  SUM(revenue) AS ingresos
 TOTALS  ON ROWS GRAND
         ON COLUMNS GRAND;</pre>
+<h4>ORDER BY con CASE</h4>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region
+        ORDER BY CASE WHEN region = 'Europe' THEN 0 ELSE 1 END, region ASC
+COLUMNS fiscal_year
+        ORDER BY CASE fiscal_year WHEN 2024 THEN 0 ELSE 1 END, fiscal_year ASC
+VALUES  SUM(revenue) AS ingresos;</pre>
 <h4>Medidas en filas y porcentajes</h4>
 <pre class="sql-ejemplo mono">PIVOT FROM sales
 WHERE region IS NOT NULL
@@ -2064,7 +2071,7 @@ int_value   = integer | parameter ;</pre>
 <h4>PIVOT: miembros, orden y LIMIT</h4>
 <ul>
 <li><b>KEEP.</b> Se evalúa sobre cada tupla completa de miembros del eje con los agregados de todo el otro eje. Va antes que <code>ORDER BY</code> y que <code>LIMIT</code>; lo que KEEP descarta no entra en <code>OTHERS</code>.</li>
-<li><b>ORDER BY.</b> Es jerárquico: en cada nivel se ordenan los hermanos con los mismos criterios, evaluados sobre la porción de ese miembro. Admite dimensiones, medidas y <code>NULLS FIRST|LAST</code>. Sin <code>ORDER BY</code>, cada nivel va ascendente con <code>NULLS LAST</code>.</li>
+<li><b>ORDER BY.</b> Es jerárquico: en cada nivel se ordenan los hermanos con los mismos criterios, evaluados sobre la porción de ese miembro. Admite dimensiones, medidas, expresiones <code>CASE</code> (simples o buscadas), comparaciones, funciones escalares, agregados y alias de medida, y <code>NULLS FIRST|LAST</code>. Sin <code>ORDER BY</code>, cada nivel va ascendente con <code>NULLS LAST</code>.</li>
 <li><b>LIMIT.</b> <code>LIMIT n</code> toma los n primeros de la última dimensión (sin contar <code>MEASURES</code>), según <code>RANKED BY</code> o el <code>ORDER BY</code> del eje. <code>WITHIN PARENT</code> lo aplica por cada padre. <code>OTHERS AS 'x'</code> agrupa el resto en un miembro sintético al final; sus celdas se calculan desde el origen, también para <code>AVG</code>, <code>MEDIAN</code> y <code>COUNT DISTINCT</code>.</li>
 <li><b>Miembros ocultos y totales.</b> <code>COMPUTE FROM VISIBLE</code> (por defecto) calcula los totales solo con las filas cuyos miembros de fila y columna son visibles; <code>COMPUTE FROM SOURCE</code> incluye también los ocultos por <code>NULLS HIDE</code>, <code>KEEP</code> o <code>LIMIT</code>. Ambos modos recalculan desde el origen, así que todos los agregados y las medidas derivadas valen en los totales.</li>
 </ul>
@@ -3726,7 +3733,7 @@ Total     380   465              Total    380   465    845</pre>
 <li><code>LIMIT n</code> keeps the first n members of the last dimension of the axis. <code>RANKED BY expression DESC|ASC</code> chooses the criterion; without it the axis <code>ORDER BY</code> is used, and with neither of them it is an error.</li>
 <li><code>OTHERS AS 'x'</code> groups the rest into a synthetic member at the end; without <code>OTHERS</code> the excluded members simply do not appear.</li>
 <li><code>WITHIN PARENT</code> applies LIMIT inside each group of the previous level; it needs at least two dimensions.</li>
-<li>The <code>ORDER BY</code> of each axis is hierarchical and runs after aggregation; it accepts dimensions, measures and <code>NULLS FIRST|LAST</code>. Without <code>ORDER BY</code>, each level is ascending with <code>NULLS LAST</code>.</li>
+<li>The <code>ORDER BY</code> of each axis is hierarchical and runs after aggregation; it accepts dimensions, measures, <code>CASE</code> expressions (simple or searched), comparisons, scalar functions, aggregates and measure aliases, and <code>NULLS FIRST|LAST</code>. Without <code>ORDER BY</code>, each level is ascending with <code>NULLS LAST</code>.</li>
 </ul>
 </section>
 <section>
@@ -3755,6 +3762,13 @@ COLUMNS fiscal_year
 VALUES  SUM(revenue) AS ingresos
 TOTALS  ON ROWS GRAND
         ON COLUMNS GRAND;</pre>
+<h4>ORDER BY with CASE</h4>
+<pre class="sql-ejemplo mono">PIVOT FROM sales
+ROWS    region
+        ORDER BY CASE WHEN region = 'Europe' THEN 0 ELSE 1 END, region ASC
+COLUMNS fiscal_year
+        ORDER BY CASE fiscal_year WHEN 2024 THEN 0 ELSE 1 END, fiscal_year ASC
+VALUES  SUM(revenue) AS ingresos;</pre>
 <h4>Measures on rows and percentages</h4>
 <pre class="sql-ejemplo mono">PIVOT FROM sales
 WHERE region IS NOT NULL
@@ -4096,7 +4110,7 @@ int_value   = integer | parameter ;</pre>
 <h4>PIVOT: members, order and LIMIT</h4>
 <ul>
 <li><b>KEEP.</b> It is evaluated on every complete tuple of members of the axis with the aggregates of the whole other axis. It runs before <code>ORDER BY</code> and <code>LIMIT</code>; what KEEP discards does not enter <code>OTHERS</code>.</li>
-<li><b>ORDER BY.</b> It is hierarchical: at each level the siblings are sorted with the same criteria, evaluated on that member's portion. It accepts dimensions, measures and <code>NULLS FIRST|LAST</code>. Without <code>ORDER BY</code>, each level is ascending with <code>NULLS LAST</code>.</li>
+<li><b>ORDER BY.</b> It is hierarchical: at each level the siblings are sorted with the same criteria, evaluated on that member's portion. It accepts dimensions, measures, <code>CASE</code> expressions (simple or searched), comparisons, scalar functions, aggregates and measure aliases, and <code>NULLS FIRST|LAST</code>. Without <code>ORDER BY</code>, each level is ascending with <code>NULLS LAST</code>.</li>
 <li><b>LIMIT.</b> <code>LIMIT n</code> takes the first n members of the last dimension (MEASURES does not count), according to <code>RANKED BY</code> or the axis <code>ORDER BY</code>. <code>WITHIN PARENT</code> applies it inside each parent. <code>OTHERS AS 'x'</code> groups the rest into a synthetic member at the end; its cells are computed from the source, also for <code>AVG</code>, <code>MEDIAN</code> and <code>COUNT DISTINCT</code>.</li>
 <li><b>Hidden members and totals.</b> <code>COMPUTE FROM VISIBLE</code> (the default) computes totals only with the rows whose row and column members are visible; <code>COMPUTE FROM SOURCE</code> also includes those hidden by <code>NULLS HIDE</code>, <code>KEEP</code> or <code>LIMIT</code>. Both recompute from the source, so every aggregate and derived measure is valid in totals.</li>
 </ul>

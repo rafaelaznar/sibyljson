@@ -6303,6 +6303,77 @@ TOTALS ON ROWS GRAND;
       assert(error.message.includes("brackets"), "it asks for [rows]: " + error.message);
     });
 
+    function buildPivotCaseProject() {
+      const sales = Model.createTable("sales", [
+        { name: "region" }, { name: "year" }, { name: "revenue" },
+      ]);
+      sales.rows = [
+        { region: "North", year: 2024, revenue: 10 },
+        { region: "South", year: 2024, revenue: 20 },
+        { region: "East", year: 2023, revenue: 30 },
+      ];
+      return {
+        name: "pivot-case",
+        tables: [sales],
+        queries: [],
+        scripts: [],
+        settings: Utils.cloneJson(DEFAULT_SETTINGS),
+      };
+    }
+
+    SelfTests.add("When_PivotOrderByCaseOnRows_Expect_OrderedMembers", () => {
+      const result = pivotRun(
+        "PIVOT FROM sales ROWS region "
+          + "ORDER BY CASE WHEN region = 'East' THEN 0 ELSE 1 END, region ASC "
+          + "COLUMNS year VALUES SUM(revenue) AS total",
+        buildPivotCaseProject(),
+      );
+      assertEqual(result.rows.map((row) => row[0]), ["East", "North", "South"],
+        "the searched CASE decides the order and region breaks the tie");
+    });
+
+    SelfTests.add("When_PivotOrderByCaseOnColumns_Expect_OrderedColumns", () => {
+      const result = pivotRun(
+        "PIVOT FROM sales ROWS region COLUMNS year "
+          + "ORDER BY CASE year WHEN 2024 THEN 0 ELSE 1 END, year ASC "
+          + "VALUES SUM(revenue) AS total",
+        buildPivotCaseProject(),
+      );
+      assertEqual(result.columns, ["region", "2024", "2023"],
+        "the simple CASE on the column axis puts 2024 first and keeps the fallback order");
+    });
+
+    SelfTests.add("When_PivotOrderByCaseWithAggregateAndAlias_Expect_Order", () => {
+      const project = buildPivotCaseProject();
+      const byAggregate = pivotRun(
+        "PIVOT FROM sales ROWS region "
+          + "ORDER BY CASE WHEN SUM(revenue) >= 20 THEN 0 ELSE 1 END, region ASC "
+          + "COLUMNS year VALUES SUM(revenue) AS total",
+        project,
+      );
+      assertEqual(byAggregate.rows.map((row) => row[0]), ["East", "South", "North"],
+        "the CASE can use an aggregate over the member rows");
+      const byAlias = pivotRun(
+        "PIVOT FROM sales ROWS region "
+          + "ORDER BY CASE WHEN total >= 20 THEN 0 ELSE 1 END, region ASC "
+          + "COLUMNS year VALUES SUM(revenue) AS total",
+        project,
+      );
+      assertEqual(byAlias.rows.map((row) => row[0]), ["East", "South", "North"],
+        "the CASE can also use a measure alias");
+    });
+
+    SelfTests.add("When_PivotRankedByCase_Expect_LimitUsesTheCase", () => {
+      const result = pivotRun(
+        "PIVOT FROM sales ROWS region ORDER BY region LIMIT 2 "
+          + "RANKED BY CASE WHEN SUM(revenue) >= 20 THEN 0 ELSE 1 END, region ASC "
+          + "COLUMNS year VALUES SUM(revenue) AS total",
+        buildPivotCaseProject(),
+      );
+      assertEqual(result.rows.map((row) => row[0]), ["East", "South"],
+        "RANKED BY also accepts CASE expressions");
+    });
+
     SelfTests.add("When_PivotRenamed_Expect_FromAndExpressionsRewritten", () => {
       const sql = "PIVOT FROM sales WHERE region IS NOT NULL ROWS region NULLS AS '(sin región)' ORDER BY region COLUMNS fiscal_year VALUES SUM(revenue) AS ingresos TOTALS ON ROWS GRAND";
       const renamedTable = SqlRename.renameTable(sql, "sales", "ventas");

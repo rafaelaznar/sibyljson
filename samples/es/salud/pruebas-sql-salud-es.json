@@ -24,7 +24,8 @@
     "I · Parámetros",
     "N · Casos límite de la EBNF",
     "O · Macroconsultas",
-    "P · ORDER BY de PIVOT con CASE"
+    "P · ORDER BY de PIVOT con CASE",
+    "Q · Macroconsulta PIVOT"
   ],
   "folderParents": {
     "Relaciones y conjuntos": "Consultas y análisis",
@@ -31525,6 +31526,97 @@
       },
       "folder": "P · ORDER BY de PIVOT con CASE",
       "color": "#dde5fa"
+    },
+    {
+      "name": "Q01 · Macroconsulta PIVOT de hospitales y servicios",
+      "description": "PIVOT analítico sobre hospitales y servicios con INNER JOIN y subconsultas en el ON (AVG y EXISTS con INNER JOIN y MAX), un CASE como dimensión de filas, ORDER BY con CASE en filas y columnas, medidas con FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL y parámetros de rango y SELECT.",
+      "keywords": [
+        "salud",
+        "macroconsulta",
+        "pivot",
+        "subconsultas",
+        "case",
+        "parametros"
+      ],
+      "sql": "/* Macroconsulta PIVOT analítica con joins y subconsultas en el origen */\nPIVOT FROM hospitales AS t\nINNER JOIN servicios AS c\n  ON c.id_hospital = t.id_hospital\n  AND c.capacidad_camas >= (\n    SELECT AVG(c2.capacidad_camas)\n    FROM servicios AS c2\n    WHERE c2.id_hospital = t.id_hospital\n  )\n  AND EXISTS (\n    SELECT 1\n    FROM hospitales AS t2\n    INNER JOIN servicios AS c3\n      ON c3.id_hospital = t2.id_hospital\n      AND c3.capacidad_camas <= (\n        SELECT MAX(c4.capacidad_camas)\n        FROM servicios AS c4\n      )\n    WHERE t2.id_hospital = t.id_hospital\n      AND t2.es_universitario IN (TRUE, FALSE)\n  )\nWHERE t.nombre LIKE {{ SELECT '%' | Patrón de nombre }} ESCAPE '!'\nROWS\n  CASE WHEN t.num_camas >= {{ 500..1499 | Umbral alto }} THEN 'ALTO' ELSE 'BAJO' END AS tramo\n  ORDER BY CASE WHEN tramo = 'ALTO' THEN 0 ELSE 1 END, tramo\nCOLUMNS\n  c.es_ambulatorio\n  ORDER BY c.es_ambulatorio ASC NULLS LAST\nVALUES\n  COUNT(*) AS filas,\n  COUNT(*) FILTER (WHERE t.es_universitario) AS marcadas,\n  SUM(c.capacidad_camas) AS total,\n  AVG(c.capacidad_camas) AS media,\n  CONCAT('n=', COUNT(*)) AS etiqueta\nTOTALS ALL POSITION BEFORE AS 'Total' ONLY filas COMPUTE FROM SOURCE\nDEFAULT FILL NO_DATA 0;",
+      "assert": {
+        "columns": [
+          "tramo",
+          "Total · filas",
+          "Total · marcadas",
+          "Total · total",
+          "Total · media",
+          "Total · etiqueta",
+          "false · filas",
+          "false · marcadas",
+          "false · total",
+          "false · media",
+          "false · etiqueta",
+          "true · filas",
+          "true · marcadas",
+          "true · total",
+          "true · media",
+          "true · etiqueta"
+        ],
+        "rows": [
+          [
+            "Total",
+            6,
+            null,
+            null,
+            null,
+            null,
+            5,
+            null,
+            null,
+            null,
+            null,
+            1,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "ALTO",
+            4,
+            null,
+            null,
+            null,
+            null,
+            4,
+            2,
+            137,
+            34.25,
+            "n=4",
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "BAJO",
+            2,
+            null,
+            null,
+            null,
+            null,
+            1,
+            0,
+            20,
+            20,
+            "n=1",
+            1,
+            0,
+            18,
+            18,
+            "n=1"
+          ]
+        ]
+      },
+      "folder": "Q · Macroconsulta PIVOT",
+      "color": "#e8ddf7"
     }
   ],
   "scripts": [

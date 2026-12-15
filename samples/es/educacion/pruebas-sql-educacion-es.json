@@ -24,7 +24,8 @@
     "I · Parámetros",
     "N · Casos límite de la EBNF",
     "O · Macroconsultas",
-    "P · ORDER BY de PIVOT con CASE"
+    "P · ORDER BY de PIVOT con CASE",
+    "Q · Macroconsulta PIVOT"
   ],
   "folderParents": {
     "Relaciones y conjuntos": "Consultas y análisis",
@@ -15583,6 +15584,97 @@
       },
       "folder": "P · ORDER BY de PIVOT con CASE",
       "color": "#dde5fa"
+    },
+    {
+      "name": "Q01 · Macroconsulta PIVOT de sedes y edificios",
+      "description": "PIVOT analítico sobre sedes y edificios con INNER JOIN y subconsultas en el ON (AVG y EXISTS con INNER JOIN y MAX), un CASE como dimensión de filas, ORDER BY con CASE en filas y columnas, medidas con FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL y parámetros de rango y SELECT.",
+      "keywords": [
+        "educacion",
+        "macroconsulta",
+        "pivot",
+        "subconsultas",
+        "case",
+        "parametros"
+      ],
+      "sql": "/* Macroconsulta PIVOT analítica con joins y subconsultas en el origen */\nPIVOT FROM sedes AS t\nINNER JOIN edificios AS c\n  ON c.id_sede = t.id_sede\n  AND c.plantas >= (\n    SELECT AVG(c2.plantas)\n    FROM edificios AS c2\n    WHERE c2.id_sede = t.id_sede\n  )\n  AND EXISTS (\n    SELECT 1\n    FROM sedes AS t2\n    INNER JOIN edificios AS c3\n      ON c3.id_sede = t2.id_sede\n      AND c3.plantas <= (\n        SELECT MAX(c4.plantas)\n        FROM edificios AS c4\n      )\n    WHERE t2.id_sede = t.id_sede\n      AND t2.es_principal IN (TRUE, FALSE)\n  )\nWHERE t.nombre LIKE {{ SELECT '%' | Patrón de nombre }} ESCAPE '!'\nROWS\n  CASE WHEN t.aforo_maximo >= {{ 2000..2999 | Umbral alto }} THEN 'ALTO' ELSE 'BAJO' END AS tramo\n  ORDER BY CASE WHEN tramo = 'ALTO' THEN 0 ELSE 1 END, tramo\nCOLUMNS\n  c.tiene_ascensor\n  ORDER BY c.tiene_ascensor ASC NULLS LAST\nVALUES\n  COUNT(*) AS filas,\n  COUNT(*) FILTER (WHERE t.es_principal) AS marcadas,\n  SUM(c.plantas) AS total,\n  AVG(c.plantas) AS media,\n  CONCAT('n=', COUNT(*)) AS etiqueta\nTOTALS ALL POSITION BEFORE AS 'Total' ONLY filas COMPUTE FROM SOURCE\nDEFAULT FILL NO_DATA 0;",
+      "assert": {
+        "columns": [
+          "tramo",
+          "Total · filas",
+          "Total · marcadas",
+          "Total · total",
+          "Total · media",
+          "Total · etiqueta",
+          "false · filas",
+          "false · marcadas",
+          "false · total",
+          "false · media",
+          "false · etiqueta",
+          "true · filas",
+          "true · marcadas",
+          "true · total",
+          "true · media",
+          "true · etiqueta"
+        ],
+        "rows": [
+          [
+            "Total",
+            4,
+            null,
+            null,
+            null,
+            null,
+            1,
+            null,
+            null,
+            null,
+            null,
+            3,
+            null,
+            null,
+            null,
+            null
+          ],
+          [
+            "ALTO",
+            3,
+            null,
+            null,
+            null,
+            null,
+            1,
+            0,
+            3,
+            3,
+            "n=1",
+            2,
+            1,
+            10,
+            5,
+            "n=2"
+          ],
+          [
+            "BAJO",
+            1,
+            null,
+            null,
+            null,
+            null,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            5,
+            5,
+            "n=1"
+          ]
+        ]
+      },
+      "folder": "Q · Macroconsulta PIVOT",
+      "color": "#e8ddf7"
     }
   ],
   "scripts": [

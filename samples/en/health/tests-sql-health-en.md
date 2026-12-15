@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 359 queries, 42 scripts)
+# SQL tests · Health and hospitals (20 tables, 360 queries, 42 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 359 queries · 42 scripts.
+**Contents:** 20 tables · 360 queries · 42 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -4808,6 +4808,55 @@ VALUES COUNT(*) AS n
 ```
 
 {{query:P04 · CASE with an aggregate in the COLUMNS ORDER BY}}
+
+### Q · PIVOT macroquery
+
+#### Q01 · PIVOT macroquery for hospitals and services
+
+Analytical PIVOT over hospitals and services with INNER JOIN and subqueries in the ON clause (AVG and EXISTS with INNER JOIN and MAX), a CASE as a row dimension, ORDER BY with CASE on rows and columns, measures with FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL and range and SELECT parameters.
+
+Keywords: `health`, `macroquery`, `pivot`, `subqueries`, `case`, `parameters`
+
+```sql
+/* Analytical PIVOT macroquery with joins and subqueries in the source */
+PIVOT FROM hospitals AS t
+INNER JOIN services AS c
+  ON c.id_hospital = t.id_hospital
+  AND c.bed_capacity >= (
+    SELECT AVG(c2.bed_capacity)
+    FROM services AS c2
+    WHERE c2.id_hospital = t.id_hospital
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM hospitals AS t2
+    INNER JOIN services AS c3
+      ON c3.id_hospital = t2.id_hospital
+      AND c3.bed_capacity <= (
+        SELECT MAX(c4.bed_capacity)
+        FROM services AS c4
+      )
+    WHERE t2.id_hospital = t.id_hospital
+      AND t2.is_university IN (TRUE, FALSE)
+  )
+WHERE t.name LIKE {{ SELECT '%' | Name pattern }} ESCAPE '!'
+ROWS
+  CASE WHEN t.num_beds >= {{ 500..1499 | High threshold }} THEN 'HIGH' ELSE 'LOW' END AS band
+  ORDER BY CASE WHEN band = 'HIGH' THEN 0 ELSE 1 END, band
+COLUMNS
+  c.is_outpatient
+  ORDER BY c.is_outpatient ASC NULLS LAST
+VALUES
+  COUNT(*) AS rows_count,
+  COUNT(*) FILTER (WHERE t.is_university) AS flagged,
+  SUM(c.bed_capacity) AS total,
+  AVG(c.bed_capacity) AS average,
+  CONCAT('n=', COUNT(*)) AS label
+TOTALS ALL POSITION BEFORE AS 'Total' ONLY rows_count COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA 0;
+```
+
+{{query:Q01 · PIVOT macroquery for hospitals and services}}
 
 ## Scripts
 

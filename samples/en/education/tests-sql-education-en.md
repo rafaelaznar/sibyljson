@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 307 queries, 39 scripts)
+# SQL tests · Education (8 tables, 308 queries, 39 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 307 queries · 39 scripts.
+**Contents:** 8 tables · 308 queries · 39 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -4202,6 +4202,55 @@ VALUES COUNT(*) AS n
 ```
 
 {{query:P04 · CASE with an aggregate in the COLUMNS ORDER BY}}
+
+### Q · PIVOT macroquery
+
+#### Q01 · PIVOT macroquery for campuses and buildings
+
+Analytical PIVOT over campuses and buildings with INNER JOIN and subqueries in the ON clause (AVG and EXISTS with INNER JOIN and MAX), a CASE as a row dimension, ORDER BY with CASE on rows and columns, measures with FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL and range and SELECT parameters.
+
+Keywords: `education`, `macroquery`, `pivot`, `subqueries`, `case`, `parameters`
+
+```sql
+/* Analytical PIVOT macroquery with joins and subqueries in the source */
+PIVOT FROM campuses AS t
+INNER JOIN buildings AS c
+  ON c.id_campus = t.id_campus
+  AND c.floors >= (
+    SELECT AVG(c2.floors)
+    FROM buildings AS c2
+    WHERE c2.id_campus = t.id_campus
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM campuses AS t2
+    INNER JOIN buildings AS c3
+      ON c3.id_campus = t2.id_campus
+      AND c3.floors <= (
+        SELECT MAX(c4.floors)
+        FROM buildings AS c4
+      )
+    WHERE t2.id_campus = t.id_campus
+      AND t2.is_main IN (TRUE, FALSE)
+  )
+WHERE t.name LIKE {{ SELECT '%' | Name pattern }} ESCAPE '!'
+ROWS
+  CASE WHEN t.max_capacity >= {{ 2000..2999 | High threshold }} THEN 'HIGH' ELSE 'LOW' END AS band
+  ORDER BY CASE WHEN band = 'HIGH' THEN 0 ELSE 1 END, band
+COLUMNS
+  c.has_lift
+  ORDER BY c.has_lift ASC NULLS LAST
+VALUES
+  COUNT(*) AS rows_count,
+  COUNT(*) FILTER (WHERE t.is_main) AS flagged,
+  SUM(c.floors) AS total,
+  AVG(c.floors) AS average,
+  CONCAT('n=', COUNT(*)) AS label
+TOTALS ALL POSITION BEFORE AS 'Total' ONLY rows_count COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA 0;
+```
+
+{{query:Q01 · PIVOT macroquery for campuses and buildings}}
 
 ## Scripts
 

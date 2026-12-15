@@ -1,8 +1,8 @@
-# SQL tests · Enterprise management (23 tables, 576 queries, 47 scripts)
+# SQL tests · Enterprise management (23 tables, 577 queries, 47 scripts)
 
 Document generated from `tests-sql-enterprise-en.json`.
 
-**Contents:** 23 tables · 576 queries · 47 scripts.
+**Contents:** 23 tables · 577 queries · 47 scripts.
 
 > Load `tests-sql-enterprise-en.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -7460,6 +7460,55 @@ VALUES COUNT(*) AS n
 ```
 
 {{query:P04 · CASE with an aggregate in the COLUMNS ORDER BY}}
+
+### Q · PIVOT macroquery
+
+#### Q01 · PIVOT macroquery for customers and orders
+
+Analytical PIVOT over customers and orders with INNER JOIN and subqueries in the ON clause (AVG and EXISTS with INNER JOIN and MAX), a CASE as a row dimension, ORDER BY with CASE on rows and columns, measures with FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL and range and SELECT parameters.
+
+Keywords: `enterprise`, `macroquery`, `pivot`, `subqueries`, `case`, `parameters`
+
+```sql
+/* Analytical PIVOT macroquery with joins and subqueries in the source */
+PIVOT FROM customers AS t
+INNER JOIN customer_orders AS c
+  ON c.id_customer = t.id_customer
+  AND c.id_warehouse >= (
+    SELECT AVG(c2.id_warehouse)
+    FROM customer_orders AS c2
+    WHERE c2.id_customer = t.id_customer
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM customers AS t2
+    INNER JOIN customer_orders AS c3
+      ON c3.id_customer = t2.id_customer
+      AND c3.id_warehouse <= (
+        SELECT MAX(c4.id_warehouse)
+        FROM customer_orders AS c4
+      )
+    WHERE t2.id_customer = t.id_customer
+      AND t2.is_active IN (TRUE, FALSE)
+  )
+WHERE t.name LIKE {{ SELECT '%' | Name pattern }} ESCAPE '!'
+ROWS
+  CASE WHEN t.credit_limit >= {{ 5000..5999 | High threshold }} THEN 'HIGH' ELSE 'LOW' END AS band
+  ORDER BY CASE WHEN band = 'HIGH' THEN 0 ELSE 1 END, band
+COLUMNS
+  c.priority
+  ORDER BY c.priority ASC NULLS LAST
+VALUES
+  COUNT(*) AS rows_count,
+  COUNT(*) FILTER (WHERE t.is_active) AS flagged,
+  SUM(c.id_warehouse) AS total,
+  AVG(c.id_warehouse) AS average,
+  CONCAT('n=', COUNT(*)) AS label
+TOTALS ALL POSITION BEFORE AS 'Total' ONLY rows_count COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA 0;
+```
+
+{{query:Q01 · PIVOT macroquery for customers and orders}}
 
 ## Scripts
 

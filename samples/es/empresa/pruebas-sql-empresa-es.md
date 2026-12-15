@@ -1,8 +1,8 @@
-# Pruebas SQL · Gestión empresarial (23 tablas, 576 consultas, 47 scripts)
+# Pruebas SQL · Gestión empresarial (23 tablas, 577 consultas, 47 scripts)
 
 Documento generado a partir de `pruebas-sql-empresa-es.json`.
 
-**Contenido:** 23 tablas · 576 consultas · 47 scripts.
+**Contenido:** 23 tablas · 577 consultas · 47 scripts.
 
 > Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de markilandia para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
 
@@ -7460,6 +7460,55 @@ VALUES COUNT(*) AS n
 ```
 
 {{query:P04 · CASE con agregado en ORDER BY de COLUMNS}}
+
+### Q · Macroconsulta PIVOT
+
+#### Q01 · Macroconsulta PIVOT de clientes y pedidos
+
+PIVOT analítico sobre clientes y pedidos con INNER JOIN y subconsultas en el ON (AVG y EXISTS con INNER JOIN y MAX), un CASE como dimensión de filas, ORDER BY con CASE en filas y columnas, medidas con FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL y parámetros de rango y SELECT.
+
+Palabras clave: `empresa`, `macroconsulta`, `pivot`, `subconsultas`, `case`, `parametros`
+
+```sql
+/* Macroconsulta PIVOT analítica con joins y subconsultas en el origen */
+PIVOT FROM clientes AS t
+INNER JOIN pedidos_clientes AS c
+  ON c.id_cliente = t.id_cliente
+  AND c.id_almacen >= (
+    SELECT AVG(c2.id_almacen)
+    FROM pedidos_clientes AS c2
+    WHERE c2.id_cliente = t.id_cliente
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM clientes AS t2
+    INNER JOIN pedidos_clientes AS c3
+      ON c3.id_cliente = t2.id_cliente
+      AND c3.id_almacen <= (
+        SELECT MAX(c4.id_almacen)
+        FROM pedidos_clientes AS c4
+      )
+    WHERE t2.id_cliente = t.id_cliente
+      AND t2.es_activo IN (TRUE, FALSE)
+  )
+WHERE t.nombre LIKE {{ SELECT '%' | Patrón de nombre }} ESCAPE '!'
+ROWS
+  CASE WHEN t.limite_credito >= {{ 5000..5999 | Umbral alto }} THEN 'ALTO' ELSE 'BAJO' END AS tramo
+  ORDER BY CASE WHEN tramo = 'ALTO' THEN 0 ELSE 1 END, tramo
+COLUMNS
+  c.prioridad
+  ORDER BY c.prioridad ASC NULLS LAST
+VALUES
+  COUNT(*) AS filas,
+  COUNT(*) FILTER (WHERE t.es_activo) AS marcadas,
+  SUM(c.id_almacen) AS total,
+  AVG(c.id_almacen) AS media,
+  CONCAT('n=', COUNT(*)) AS etiqueta
+TOTALS ALL POSITION BEFORE AS 'Total' ONLY filas COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA 0;
+```
+
+{{query:Q01 · Macroconsulta PIVOT de clientes y pedidos}}
 
 ## Scripts
 

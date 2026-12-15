@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 359 consultas, 42 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 360 consultas, 42 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 359 consultas · 42 scripts.
+**Contenido:** 20 tablas · 360 consultas · 42 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -4808,6 +4808,55 @@ VALUES COUNT(*) AS n
 ```
 
 {{query:P04 · CASE con agregado en ORDER BY de COLUMNS}}
+
+### Q · Macroconsulta PIVOT
+
+#### Q01 · Macroconsulta PIVOT de hospitales y servicios
+
+PIVOT analítico sobre hospitales y servicios con INNER JOIN y subconsultas en el ON (AVG y EXISTS con INNER JOIN y MAX), un CASE como dimensión de filas, ORDER BY con CASE en filas y columnas, medidas con FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL y parámetros de rango y SELECT.
+
+Palabras clave: `salud`, `macroconsulta`, `pivot`, `subconsultas`, `case`, `parametros`
+
+```sql
+/* Macroconsulta PIVOT analítica con joins y subconsultas en el origen */
+PIVOT FROM hospitales AS t
+INNER JOIN servicios AS c
+  ON c.id_hospital = t.id_hospital
+  AND c.capacidad_camas >= (
+    SELECT AVG(c2.capacidad_camas)
+    FROM servicios AS c2
+    WHERE c2.id_hospital = t.id_hospital
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM hospitales AS t2
+    INNER JOIN servicios AS c3
+      ON c3.id_hospital = t2.id_hospital
+      AND c3.capacidad_camas <= (
+        SELECT MAX(c4.capacidad_camas)
+        FROM servicios AS c4
+      )
+    WHERE t2.id_hospital = t.id_hospital
+      AND t2.es_universitario IN (TRUE, FALSE)
+  )
+WHERE t.nombre LIKE {{ SELECT '%' | Patrón de nombre }} ESCAPE '!'
+ROWS
+  CASE WHEN t.num_camas >= {{ 500..1499 | Umbral alto }} THEN 'ALTO' ELSE 'BAJO' END AS tramo
+  ORDER BY CASE WHEN tramo = 'ALTO' THEN 0 ELSE 1 END, tramo
+COLUMNS
+  c.es_ambulatorio
+  ORDER BY c.es_ambulatorio ASC NULLS LAST
+VALUES
+  COUNT(*) AS filas,
+  COUNT(*) FILTER (WHERE t.es_universitario) AS marcadas,
+  SUM(c.capacidad_camas) AS total,
+  AVG(c.capacidad_camas) AS media,
+  CONCAT('n=', COUNT(*)) AS etiqueta
+TOTALS ALL POSITION BEFORE AS 'Total' ONLY filas COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA 0;
+```
+
+{{query:Q01 · Macroconsulta PIVOT de hospitales y servicios}}
 
 ## Scripts
 

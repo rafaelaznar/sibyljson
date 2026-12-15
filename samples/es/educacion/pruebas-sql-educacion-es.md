@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 307 consultas, 39 scripts)
+# Pruebas SQL · Educación (8 tablas, 308 consultas, 39 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 307 consultas · 39 scripts.
+**Contenido:** 8 tablas · 308 consultas · 39 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -4202,6 +4202,55 @@ VALUES COUNT(*) AS n
 ```
 
 {{query:P04 · CASE con agregado en ORDER BY de COLUMNS}}
+
+### Q · Macroconsulta PIVOT
+
+#### Q01 · Macroconsulta PIVOT de sedes y edificios
+
+PIVOT analítico sobre sedes y edificios con INNER JOIN y subconsultas en el ON (AVG y EXISTS con INNER JOIN y MAX), un CASE como dimensión de filas, ORDER BY con CASE en filas y columnas, medidas con FILTER, CONCAT, TOTALS ALL, ONLY, COMPUTE FROM SOURCE, DEFAULT FILL y parámetros de rango y SELECT.
+
+Palabras clave: `educacion`, `macroconsulta`, `pivot`, `subconsultas`, `case`, `parametros`
+
+```sql
+/* Macroconsulta PIVOT analítica con joins y subconsultas en el origen */
+PIVOT FROM sedes AS t
+INNER JOIN edificios AS c
+  ON c.id_sede = t.id_sede
+  AND c.plantas >= (
+    SELECT AVG(c2.plantas)
+    FROM edificios AS c2
+    WHERE c2.id_sede = t.id_sede
+  )
+  AND EXISTS (
+    SELECT 1
+    FROM sedes AS t2
+    INNER JOIN edificios AS c3
+      ON c3.id_sede = t2.id_sede
+      AND c3.plantas <= (
+        SELECT MAX(c4.plantas)
+        FROM edificios AS c4
+      )
+    WHERE t2.id_sede = t.id_sede
+      AND t2.es_principal IN (TRUE, FALSE)
+  )
+WHERE t.nombre LIKE {{ SELECT '%' | Patrón de nombre }} ESCAPE '!'
+ROWS
+  CASE WHEN t.aforo_maximo >= {{ 2000..2999 | Umbral alto }} THEN 'ALTO' ELSE 'BAJO' END AS tramo
+  ORDER BY CASE WHEN tramo = 'ALTO' THEN 0 ELSE 1 END, tramo
+COLUMNS
+  c.tiene_ascensor
+  ORDER BY c.tiene_ascensor ASC NULLS LAST
+VALUES
+  COUNT(*) AS filas,
+  COUNT(*) FILTER (WHERE t.es_principal) AS marcadas,
+  SUM(c.plantas) AS total,
+  AVG(c.plantas) AS media,
+  CONCAT('n=', COUNT(*)) AS etiqueta
+TOTALS ALL POSITION BEFORE AS 'Total' ONLY filas COMPUTE FROM SOURCE
+DEFAULT FILL NO_DATA 0;
+```
+
+{{query:Q01 · Macroconsulta PIVOT de sedes y edificios}}
 
 ## Scripts
 

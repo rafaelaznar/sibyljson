@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 301 queries, 39 scripts)
+# SQL tests · Education (8 tables, 303 queries, 39 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 301 queries · 39 scripts.
+**Contents:** 8 tables · 303 queries · 39 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -3910,6 +3910,232 @@ SELECT COUNT(DISTINCT CASE WHEN is_main THEN city END) AS active_categories, COU
 ```
 
 {{query:N64 · COUNT DISTINCT over a CASE expression}}
+
+### O · Macroqueries
+
+#### O01 · Macroquery for enrollments and students
+
+Analytical enrollment query grouped by student: nested subqueries in the ON clauses (EXISTS with AVG and IN, ALL with MIN, COALESCE with SUM and AVG), a derived degree table with UNION ALL, GROUP_CONCAT of subjects, a CASE with a range parameter, LIKE with a SELECT parameter and ESCAPE, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.
+
+Keywords: `education`, `macroquery`, `macroquery`, `subqueries`, `join`, `group-concat`, `parameters`, `case`
+
+```sql
+/* Analytical macroquery for enrollments and students with nested subqueries */
+SELECT
+  DISTINCT e.id_student AS id_student,
+  UPPER(TRIM(e.name || ' ' || e.last_name)) AS clean_student,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(a.name, 1, 12) ORDER BY a.name ASC SEPARATOR ' | '), 'NO_SUBJECT') AS subject_summary,
+  CASE
+    WHEN SUM(COALESCE(m.grade, 0) * a.credits) >= {{ 100..500 | Grade threshold }} THEN 'HIGH_PERFORMANCE'
+    WHEN SUM(COALESCE(m.grade, 0) * a.credits) > 0 THEN 'STANDARD'
+    ELSE 'NO_GRADE'
+  END AS record_segment,
+  COUNT(m.id_enrollment) AS enrollment_count,
+  SUM(m.grade * a.credits) AS weighted_credits
+FROM
+  enrollments AS m
+  INNER JOIN students AS e
+    ON e.id_student = m.id_student
+    AND e.has_scholarship = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM subjects AS a_t
+        INNER JOIN degrees AS es_t
+          ON es_t.code = a_t.degree_code
+          AND es_t.is_official = TRUE
+          AND es_t.credits >= (
+            SELECT AVG(es2.credits)
+            FROM degrees AS es2
+            WHERE es2.is_official = TRUE
+          )
+          AND es_t.code IN (
+            SELECT es3.code
+            FROM degrees AS es3
+            WHERE es3.level <> ''
+          )
+      WHERE
+        a_t.degree_code = e.degree_code
+        AND a_t.year > 0
+    )
+  INNER JOIN subjects AS a
+    ON a.id_subject = m.id_subject
+    AND a.classroom_hours <= (
+      SELECT AVG(a_min.classroom_hours)
+      FROM subjects AS a_min
+      WHERE a_min.degree_code = a.degree_code
+    )
+    AND a.credits >= ALL (
+      SELECT a_sub.credits
+      FROM subjects AS a_sub
+      WHERE a_sub.degree_code = a.degree_code
+    )
+  INNER JOIN degrees AS es
+    ON es.code = a.degree_code
+    AND es.level IN (
+      SELECT es4.level
+      FROM degrees AS es4
+      WHERE es4.is_official = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM campuses AS s
+          WHERE s.id_campus = e.id_campus
+            AND s.max_capacity > (
+              SELECT COALESCE(SUM(au.capacity), 0)
+              FROM classrooms AS au
+                INNER JOIN buildings AS ed
+                  ON ed.id_building = au.id_building
+              WHERE ed.id_campus = s.id_campus
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT es5.code AS plan_code, es5.credits AS plan_credits
+    FROM degrees AS es5
+    WHERE es5.is_official = TRUE
+      AND es5.credits >= {{ 90..240 | Minimum credits }}
+
+    UNION ALL
+
+    SELECT 'NO_PLAN' AS plan_code, 0 AS plan_credits
+  ) AS plans
+    ON plans.plan_code = a.degree_code
+    AND plans.plan_credits >= (
+      SELECT MIN(es6.credits)
+      FROM degrees AS es6
+      WHERE es6.is_official = TRUE
+    )
+WHERE
+  m.status NOT IN ('cancelled')
+  AND e.email LIKE {{ SELECT '%.es' | Email domain }} ESCAPE '!'
+GROUP BY
+  e.id_student,
+  e.name,
+  e.last_name,
+  e.email,
+  e.degree_code,
+  e.id_campus,
+  es.level,
+  plans.plan_code
+HAVING
+  COUNT(m.id_enrollment) >= 1
+  AND SUM(m.grade * a.credits) > 0
+ORDER BY
+  weighted_credits DESC NULLS LAST,
+  id_student ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O01 · Macroquery for enrollments and students}}
+
+#### O02 · Macroquery for subjects and students
+
+Analytical subject query grouped by course: nested subqueries in the ON clauses (EXISTS with AVG and IN, IN with AVG, ALL with MIN), a derived teacher table with UNION ALL, GROUP_CONCAT of surnames, AVG and a CASE with a range parameter, LIKE with a SELECT parameter, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.
+
+Keywords: `education`, `macroquery`, `macroquery`, `subqueries`, `join`, `group-concat`, `parameters`, `case`
+
+```sql
+/* Analytical macroquery for subjects and students with nested subqueries */
+SELECT
+  DISTINCT a.id_subject AS id_subject,
+  UPPER(TRIM(a.name)) AS clean_subject,
+  COALESCE(GROUP_CONCAT(DISTINCT e.last_name ORDER BY e.last_name ASC SEPARATOR ' | '), 'NO_STUDENT') AS last_names_summary,
+  CASE
+    WHEN AVG(COALESCE(m.grade, 0)) >= {{ 4..9 | Grade threshold }} THEN 'HIGH_PERFORMANCE'
+    WHEN AVG(COALESCE(m.grade, 0)) > 0 THEN 'AVERAGE'
+    ELSE 'NO_GRADE'
+  END AS subject_segment,
+  COUNT(m.id_enrollment) AS enrollment_count,
+  SUM(COALESCE(m.grade, 0)) AS grade_sum
+FROM
+  enrollments AS m
+  INNER JOIN subjects AS a
+    ON a.id_subject = m.id_subject
+    AND a.year > 0
+    AND EXISTS (
+      SELECT 1
+      FROM degrees AS es_t
+        INNER JOIN teachers AS d_t
+          ON d_t.id_teacher = a.id_teacher
+          AND d_t.is_researcher = TRUE
+          AND d_t.weekly_hours <= (
+            SELECT AVG(d2.weekly_hours)
+            FROM teachers AS d2
+            WHERE d2.is_researcher = TRUE
+          )
+          AND d_t.category IN (
+            SELECT d3.category
+            FROM teachers AS d3
+            WHERE d3.weekly_hours > 0
+          )
+      WHERE
+        es_t.code = a.degree_code
+        AND es_t.is_official = TRUE
+        AND es_t.credits >= (
+          SELECT MIN(es2.credits)
+          FROM degrees AS es2
+          WHERE es2.is_official = TRUE
+        )
+    )
+  INNER JOIN students AS e
+    ON e.id_student = m.id_student
+    AND e.id_campus IN (
+      SELECT s.id_campus
+      FROM campuses AS s
+      WHERE s.is_main = TRUE
+        OR s.max_capacity > (
+          SELECT AVG(s2.max_capacity)
+          FROM campuses AS s2
+        )
+    )
+  INNER JOIN degrees AS es
+    ON es.code = a.degree_code
+    AND es.level IN (
+      SELECT es4.level
+      FROM degrees AS es4
+      WHERE es4.is_official = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM subjects AS a4
+          WHERE a4.degree_code = es4.code
+            AND a4.credits >= ALL (
+              SELECT a5.credits
+              FROM subjects AS a5
+              WHERE a5.degree_code = a4.degree_code
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT d4.id_teacher AS extra_teacher_id, d4.category AS extra_category
+    FROM teachers AS d4
+    WHERE d4.is_researcher = TRUE
+      AND d4.weekly_hours >= {{ 1..20 | Minimum hours }}
+
+    UNION ALL
+
+    SELECT 0 AS extra_teacher_id, 'NO_TEACHER' AS extra_category
+  ) AS extra_teachers
+    ON extra_teachers.extra_teacher_id = a.id_teacher
+    AND extra_teachers.extra_teacher_id >= (
+      SELECT MIN(d5.id_teacher)
+      FROM teachers AS d5
+      WHERE d5.is_researcher = TRUE
+    )
+WHERE
+  m.status NOT IN ('cancelled')
+  AND e.email LIKE {{ SELECT '%.es' | Email domain }} ESCAPE '!'
+GROUP BY
+  a.id_subject,
+  a.name
+HAVING
+  COUNT(m.id_enrollment) >= 1
+  AND SUM(COALESCE(m.grade, 0)) > 0
+ORDER BY
+  grade_sum DESC NULLS LAST,
+  id_subject ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O02 · Macroquery for subjects and students}}
 
 ## Scripts
 

@@ -1,8 +1,8 @@
-# SQL tests · Health and hospitals (20 tables, 353 queries, 42 scripts)
+# SQL tests · Health and hospitals (20 tables, 355 queries, 42 scripts)
 
 Document generated from `tests-sql-health.json`.
 
-**Contents:** 20 tables · 353 queries · 42 scripts.
+**Contents:** 20 tables · 355 queries · 42 scripts.
 
 > Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -4516,6 +4516,232 @@ SELECT COUNT(DISTINCT CASE WHEN is_university THEN city END) AS active_categorie
 ```
 
 {{query:N64 · COUNT DISTINCT over a CASE expression}}
+
+### O · Macroqueries
+
+#### O01 · Macroquery for prescriptions and patients
+
+Analytical prescription query grouped by patient: nested subqueries in the ON clauses (EXISTS with AVG and IN, ALL with MIN, GROUP BY in a derived table), a derived route table with UNION ALL, GROUP_CONCAT of medications, a CASE with a range parameter, LIKE with a SELECT parameter and ESCAPE, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.
+
+Keywords: `health`, `macroquery`, `macroquery`, `subqueries`, `join`, `group-concat`, `parameters`, `case`
+
+```sql
+/* Analytical macroquery for prescriptions and patients with nested subqueries */
+SELECT
+  DISTINCT p.id_patient AS id_patient,
+  UPPER(TRIM(p.name || ' ' || p.last_name)) AS clean_patient,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(med.name, 1, 10) ORDER BY med.name ASC SEPARATOR ' | '), 'NO_MEDICATION') AS medication_summary,
+  CASE
+    WHEN SUM(pr.amount * med.price) >= {{ 50..500 | Threshold amount }} THEN 'HIGH_COST'
+    WHEN SUM(pr.amount * med.price) > 0 THEN 'STANDARD'
+    ELSE 'ZERO'
+  END AS treatment_segment,
+  COUNT(pr.id_prescription) AS prescription_count,
+  SUM(pr.amount * med.price) AS gross_cost
+FROM
+  prescriptions AS pr
+  INNER JOIN treatments AS t
+    ON t.id_treatment = pr.id_treatment
+    AND t.active = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM diagnoses AS d
+        INNER JOIN specialties AS esp
+          ON esp.id_specialty = d.id_specialty
+          AND esp.needs_icu = TRUE
+          AND esp.residency_years >= (
+            SELECT AVG(esp2.residency_years)
+            FROM specialties AS esp2
+            WHERE esp2.needs_icu = TRUE
+          )
+          AND esp.id_specialty IN (
+            SELECT esp3.id_specialty
+            FROM specialties AS esp3
+            WHERE esp3.area <> ''
+          )
+      WHERE
+        d.id_diagnosis = t.id_diagnosis
+        AND d.severity <> 'mild'
+    )
+  INNER JOIN patients AS p
+    ON p.id_patient = t.id_patient
+    AND p.is_chronic = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM insurers AS sg
+        INNER JOIN invoices AS fac
+          ON fac.id_patient = p.id_patient
+          AND fac.amount <= (
+            SELECT AVG(fac2.amount)
+            FROM invoices AS fac2
+            WHERE fac2.paid = TRUE
+          )
+          AND fac.payment_method IN (
+            SELECT fac3.payment_method
+            FROM invoices AS fac3
+            WHERE fac3.paid = TRUE
+          )
+      WHERE
+        sg.id_insurer = p.id_insurer
+        AND sg.covers_surgery = TRUE
+        AND sg.coverage_percent > 50
+    )
+  INNER JOIN drugs AS med
+    ON med.id_drug = pr.id_drug
+    AND med.needs_prescription = TRUE
+    AND pr.duration_days = (
+      SELECT MIN(pr_min.duration_days)
+      FROM prescriptions AS pr_min
+      WHERE pr_min.id_drug = med.id_drug
+    )
+    AND pr.amount >= ALL (
+      SELECT pr_sub.amount
+      FROM prescriptions AS pr_sub
+      WHERE pr_sub.id_drug = med.id_drug
+    )
+  INNER JOIN (
+    SELECT med2.route AS medication_route, AVG(med2.price) AS average_price
+    FROM drugs AS med2
+    WHERE med2.needs_prescription = TRUE
+      AND med2.price >= {{ 1..10 | Minimum price }}
+
+    GROUP BY med2.route
+
+    UNION ALL
+
+    SELECT 'NO_ROUTE' AS medication_route, 0 AS average_price
+  ) AS routes
+    ON routes.medication_route = med.route
+    AND routes.average_price >= (
+      SELECT MIN(med3.price)
+      FROM drugs AS med3
+      WHERE med3.needs_prescription = TRUE
+    )
+WHERE
+  p.email LIKE {{ SELECT '%.com' | Email domain }} ESCAPE '!'
+  AND pr.frequency_hours NOT IN (0)
+GROUP BY
+  p.id_patient,
+  p.name,
+  p.last_name
+HAVING
+  COUNT(pr.id_prescription) >= 1
+  AND SUM(pr.amount * med.price) > 0
+ORDER BY
+  gross_cost DESC NULLS LAST,
+  id_patient ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O01 · Macroquery for prescriptions and patients}}
+
+#### O02 · Macroquery for interventions and doctors
+
+Analytical intervention query grouped by doctor: nested subqueries in the ON clauses (EXISTS with AVG, IN and MIN), a derived specialty table with UNION ALL, GROUP_CONCAT of patients, SUM and a CASE with a range parameter, risk filters and LIKE with a SELECT parameter, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.
+
+Keywords: `health`, `macroquery`, `macroquery`, `subqueries`, `join`, `group-concat`, `parameters`, `case`
+
+```sql
+/* Analytical macroquery for interventions and doctors with nested subqueries */
+SELECT
+  DISTINCT m.id_doctor AS id_doctor,
+  UPPER(TRIM(m.name || ' ' || m.last_name)) AS clean_doctor,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.name, 1, 10) ORDER BY p.name ASC SEPARATOR ' | '), 'NO_PATIENT') AS patient_summary,
+  CASE
+    WHEN SUM(ix.cost) >= {{ 1000..1800 | Cost threshold }} THEN 'HIGH_COST'
+    WHEN SUM(ix.cost) > 0 THEN 'STANDARD'
+    ELSE 'ZERO'
+  END AS intervention_segment,
+  COUNT(ix.id_surgery) AS intervention_count,
+  SUM(ix.cost) AS gross_cost
+FROM
+  surgeries AS ix
+  INNER JOIN doctors AS m
+    ON m.id_doctor = ix.id_doctor
+    AND m.is_researcher = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM specialties AS esp
+        INNER JOIN services AS sv
+          ON sv.id_specialty = esp.id_specialty
+          AND sv.is_outpatient = FALSE
+          AND sv.bed_capacity <= (
+            SELECT AVG(sv2.bed_capacity)
+            FROM services AS sv2
+            WHERE sv2.is_outpatient = FALSE
+          )
+          AND sv.id_hospital IN (
+            SELECT h.id_hospital
+            FROM hospitals AS h
+            WHERE h.num_beds > (
+              SELECT AVG(h2.num_beds)
+              FROM hospitals AS h2
+            )
+          )
+      WHERE
+        esp.id_specialty = m.id_specialty
+        AND esp.residency_years >= (
+          SELECT MIN(esp2.residency_years)
+          FROM specialties AS esp2
+        )
+    )
+  INNER JOIN patients AS p
+    ON p.id_patient = ix.id_patient
+    AND p.is_chronic = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM admissions AS ing
+        INNER JOIN rooms AS hab
+          ON hab.id_room = ing.id_room
+          AND hab.occupied = TRUE
+          AND hab.num_beds > 0
+          AND hab.id_hospital IN (
+            SELECT h3.id_hospital
+            FROM hospitals AS h3
+            WHERE h3.is_university = TRUE
+              AND h3.num_beds >= (
+                SELECT AVG(h4.num_beds)
+                FROM hospitals AS h4
+                WHERE h4.is_university = TRUE
+              )
+          )
+      WHERE
+        ing.id_admission = ix.id_admission
+        AND ing.is_emergency = TRUE
+    )
+  INNER JOIN (
+    SELECT e5.id_specialty AS extra_specialty_id, e5.area AS extra_area
+    FROM specialties AS e5
+    WHERE e5.needs_icu = TRUE
+      AND e5.residency_years >= {{ 1..5 | Minimum years }}
+
+    UNION ALL
+
+    SELECT 0 AS extra_specialty_id, 'NO_AREA' AS extra_area
+  ) AS specialty_areas
+    ON specialty_areas.extra_specialty_id = m.id_specialty
+    AND specialty_areas.extra_specialty_id >= (
+      SELECT MIN(e6.id_specialty)
+      FROM specialties AS e6
+      WHERE e6.needs_icu = TRUE
+    )
+WHERE
+  ix.risk NOT IN ('low')
+  AND p.email LIKE {{ SELECT '%.com' | Email domain }} ESCAPE '!'
+GROUP BY
+  m.id_doctor,
+  m.name,
+  m.last_name
+HAVING
+  COUNT(ix.id_surgery) >= 1
+  AND SUM(ix.cost) > 0
+ORDER BY
+  gross_cost DESC NULLS LAST,
+  id_doctor ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O02 · Macroquery for interventions and doctors}}
 
 ## Scripts
 

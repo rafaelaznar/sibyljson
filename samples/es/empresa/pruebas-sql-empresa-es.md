@@ -1,8 +1,8 @@
-# Pruebas SQL · Gestión empresarial (23 tablas, 570 consultas, 47 scripts)
+# Pruebas SQL · Gestión empresarial (23 tablas, 572 consultas, 47 scripts)
 
 Documento generado a partir de `pruebas-sql-empresa-es.json`.
 
-**Contenido:** 23 tablas · 570 consultas · 47 scripts.
+**Contenido:** 23 tablas · 572 consultas · 47 scripts.
 
 > Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de markilandia para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
 
@@ -7172,6 +7172,228 @@ SELECT COUNT(DISTINCT CASE WHEN es_activo THEN segmento END) AS categorias_activ
 ```
 
 {{query:N84 · COUNT DISTINCT sobre una expresión CASE}}
+
+### O · Macroconsultas
+
+#### O01 · Macroconsulta de pedidos, clientes y productos
+
+Consulta analítica de pedidos con cliente, productos y existencias: varias subconsultas correlacionadas en los ON de INNER JOIN (EXISTS con AVG e IN, ALL con MIN, COALESCE con SUM), una tabla derivada con UNION ALL, GROUP_CONCAT con DISTINCT y ORDER BY, CASE con parámetro de rango, filtro LIKE con parámetro SELECT y ESCAPE, GROUP BY, HAVING, ORDER BY y LIMIT/OFFSET.
+
+Palabras clave: `empresa`, `macroconsulta`, `macroconsulta`, `subconsultas`, `join`, `group-concat`, `parametros`, `case`
+
+```sql
+/* Macroconsulta analítica de pedidos y clientes con subconsultas anidadas */
+SELECT
+  DISTINCT o.id_pedido_cliente AS id_pedido,
+  UPPER(TRIM(c.nombre)) AS cliente_limpio,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.sku, 1, 8) ORDER BY p.sku ASC SEPARATOR ' | '), 'SIN_SKU') AS skus_resumen,
+  CASE
+    WHEN SUM(oi.cantidad * oi.precio_unitario) >= {{ 50..500 | Importe umbral }} THEN 'ALTO_VALOR'
+    WHEN SUM(oi.cantidad * oi.precio_unitario) > 0 THEN 'ESTANDAR'
+    ELSE 'CERO'
+  END AS segmento_pedido,
+  COUNT(oi.id_linea_pedido_cliente) AS total_lineas,
+  SUM(oi.cantidad * oi.precio_unitario) AS importe_bruto
+FROM
+  pedidos_clientes AS o
+  INNER JOIN clientes AS c
+    ON c.id_cliente = o.id_cliente
+    AND c.es_activo = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM lineas_pedido_cliente AS lpc
+        INNER JOIN productos AS prod
+          ON prod.id_producto = lpc.id_producto
+          AND prod.es_activo = TRUE
+          AND prod.precio_unitario <= (
+            SELECT AVG(prod2.precio_unitario)
+            FROM productos AS prod2
+            WHERE prod2.es_activo = TRUE
+          )
+          AND prod.id_linea IN (
+            SELECT lp2.id_linea
+            FROM lineas_producto AS lp2
+            WHERE lp2.es_activa = TRUE
+          )
+      WHERE
+        lpc.id_pedido_cliente = o.id_pedido_cliente
+        AND lpc.cantidad > 0
+    )
+  INNER JOIN lineas_pedido_cliente AS oi
+    ON oi.id_pedido_cliente = o.id_pedido_cliente
+    AND oi.descuento_pct = (
+      SELECT MIN(oi_min.descuento_pct)
+      FROM lineas_pedido_cliente AS oi_min
+      WHERE oi_min.id_pedido_cliente = o.id_pedido_cliente
+    )
+    AND oi.precio_unitario >= ALL (
+      SELECT oi_sub.precio_unitario
+      FROM lineas_pedido_cliente AS oi_sub
+      WHERE oi_sub.id_pedido_cliente = o.id_pedido_cliente
+    )
+  INNER JOIN productos AS p
+    ON p.id_producto = oi.id_producto
+    AND p.id_linea IN (
+      SELECT lp.id_linea
+      FROM lineas_producto AS lp
+      WHERE lp.es_activa = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM existencias AS st
+          WHERE st.id_producto = p.id_producto
+            AND st.cantidad > 0
+            AND st.id_almacen IN (
+              SELECT w.id_almacen
+              FROM almacenes AS w
+              WHERE w.capacidad > 0
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT lp3.id_linea, lp3.nombre AS etiqueta
+    FROM lineas_producto AS lp3
+    WHERE lp3.es_activa = TRUE
+      AND lp3.id_linea >= {{ 1..5 | Línea mínima }}
+
+    UNION ALL
+
+    SELECT 0 AS id_linea, 'SIN_LINEA' AS etiqueta
+  ) AS lineas_extra
+    ON lineas_extra.id_linea = p.id_linea
+    AND lineas_extra.id_linea >= (
+      SELECT MIN(lp4.id_linea)
+      FROM lineas_producto AS lp4
+      WHERE lp4.es_activa = TRUE
+    )
+WHERE
+  o.estado NOT IN ('cancelado', 'borrador')
+  AND c.nombre LIKE {{ SELECT 'C%' | Prefijo de cliente }} ESCAPE '!'
+GROUP BY
+  o.id_pedido_cliente,
+  c.nombre,
+  c.id_ciudad,
+  c.correo,
+  c.segmento,
+  o.estado,
+  o.fecha_pedido,
+  lineas_extra.id_linea
+HAVING
+  COUNT(oi.id_linea_pedido_cliente) >= 1
+  AND SUM(oi.cantidad * oi.precio_unitario) > 0
+ORDER BY
+  importe_bruto DESC NULLS LAST,
+  id_pedido ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O01 · Macroconsulta de pedidos, clientes y productos}}
+
+#### O02 · Macroconsulta de compras y proveedores
+
+Consulta analítica de pedidos a proveedores con productos y almacenes: subconsultas anidadas en los ON (EXISTS con AVG e IN, ALL con MIN, COALESCE con SUM), tabla derivada con UNION ALL, GROUP_CONCAT de SKU, CASE con parámetro de rango, LIKE con parámetro SELECT, filtros de estado, GROUP BY, HAVING y ordenación con LIMIT/OFFSET.
+
+Palabras clave: `empresa`, `macroconsulta`, `macroconsulta`, `subconsultas`, `join`, `group-concat`, `parametros`, `case`
+
+```sql
+/* Macroconsulta analítica de compras y proveedores con subconsultas anidadas */
+SELECT
+  DISTINCT s.id_proveedor AS id_proveedor,
+  UPPER(TRIM(s.nombre)) AS proveedor_limpio,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.sku, 1, 8) ORDER BY p.sku ASC SEPARATOR ' | '), 'SIN_SKU') AS skus_resumen,
+  CASE
+    WHEN SUM(lp.cantidad * lp.coste_unitario) >= {{ 500..1400 | Importe umbral }} THEN 'ALTO_VOLUMEN'
+    WHEN SUM(lp.cantidad * lp.coste_unitario) > 0 THEN 'ESTANDAR'
+    ELSE 'CERO'
+  END AS segmento_compra,
+  COUNT(lp.id_linea_pedido_proveedor) AS total_lineas,
+  SUM(lp.cantidad * lp.coste_unitario) AS coste_bruto
+FROM
+  pedidos_proveedores AS o
+  INNER JOIN proveedores AS s
+    ON s.id_proveedor = o.id_proveedor
+    AND s.es_activo = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM lineas_pedido_proveedor AS lpp
+        INNER JOIN productos AS pr
+          ON pr.id_producto = lpp.id_producto
+          AND pr.es_activo = TRUE
+          AND pr.coste_unitario <= (
+            SELECT AVG(pr2.coste_unitario)
+            FROM productos AS pr2
+            WHERE pr2.es_activo = TRUE
+          )
+          AND pr.id_linea IN (
+            SELECT pl2.id_linea
+            FROM lineas_producto AS pl2
+            WHERE pl2.es_activa = TRUE
+          )
+      WHERE
+        lpp.id_pedido_proveedor = o.id_pedido_proveedor
+        AND lpp.cantidad > 0
+    )
+  INNER JOIN lineas_pedido_proveedor AS lp
+    ON lp.id_pedido_proveedor = o.id_pedido_proveedor
+    AND lp.descuento_pct = (
+      SELECT MIN(lp_min.descuento_pct)
+      FROM lineas_pedido_proveedor AS lp_min
+      WHERE lp_min.id_pedido_proveedor = o.id_pedido_proveedor
+    )
+    AND lp.coste_unitario >= ALL (
+      SELECT lp_sub.coste_unitario
+      FROM lineas_pedido_proveedor AS lp_sub
+      WHERE lp_sub.id_pedido_proveedor = o.id_pedido_proveedor
+    )
+  INNER JOIN productos AS p
+    ON p.id_producto = lp.id_producto
+    AND p.id_linea IN (
+      SELECT pl.id_linea
+      FROM lineas_producto AS pl
+      WHERE pl.es_activa = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM existencias AS st
+          WHERE st.id_producto = p.id_producto
+            AND st.cantidad > 0
+            AND st.id_almacen IN (
+              SELECT w.id_almacen
+              FROM almacenes AS w
+              WHERE w.es_activo = TRUE
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT pl3.id_linea, pl3.nombre AS etiqueta
+    FROM lineas_producto AS pl3
+    WHERE pl3.es_activa = TRUE
+      AND pl3.id_linea >= {{ 1..5 | Línea mínima }}
+
+    UNION ALL
+
+    SELECT 0 AS id_linea, 'SIN_LINEA' AS etiqueta
+  ) AS lineas_extra
+    ON lineas_extra.id_linea = p.id_linea
+    AND lineas_extra.id_linea >= (
+      SELECT MIN(pl4.id_linea)
+      FROM lineas_producto AS pl4
+      WHERE pl4.es_activa = TRUE
+    )
+WHERE
+  o.estado NOT IN ('cancelado', 'borrador')
+  AND s.nombre LIKE {{ SELECT 'A%' | Prefijo de proveedor }} ESCAPE '!'
+GROUP BY
+  s.id_proveedor,
+  s.nombre
+HAVING
+  COUNT(lp.id_linea_pedido_proveedor) >= 1
+  AND SUM(lp.cantidad * lp.coste_unitario) > 0
+ORDER BY
+  coste_bruto DESC NULLS LAST,
+  id_proveedor ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O02 · Macroconsulta de compras y proveedores}}
 
 ## Scripts
 

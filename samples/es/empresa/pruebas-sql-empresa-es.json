@@ -20,7 +20,8 @@
     "I · PIVOT",
     "L · Léxico y alias",
     "M · Scripts como tablas",
-    "N · Casos límite de la EBNF"
+    "N · Casos límite de la EBNF",
+    "O · Macroconsultas"
   ],
   "folderParents": {
     "Indicadores": "Análisis de negocio",
@@ -61690,6 +61691,136 @@
           ]
         ]
       }
+    },
+    {
+      "name": "O01 · Macroconsulta de pedidos, clientes y productos",
+      "description": "Consulta analítica de pedidos con cliente, productos y existencias: varias subconsultas correlacionadas en los ON de INNER JOIN (EXISTS con AVG e IN, ALL con MIN, COALESCE con SUM), una tabla derivada con UNION ALL, GROUP_CONCAT con DISTINCT y ORDER BY, CASE con parámetro de rango, filtro LIKE con parámetro SELECT y ESCAPE, GROUP BY, HAVING, ORDER BY y LIMIT/OFFSET.",
+      "keywords": [
+        "empresa",
+        "macroconsulta",
+        "macroconsulta",
+        "subconsultas",
+        "join",
+        "group-concat",
+        "parametros",
+        "case"
+      ],
+      "sql": "/* Macroconsulta analítica de pedidos y clientes con subconsultas anidadas */\nSELECT\n  DISTINCT o.id_pedido_cliente AS id_pedido,\n  UPPER(TRIM(c.nombre)) AS cliente_limpio,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.sku, 1, 8) ORDER BY p.sku ASC SEPARATOR ' | '), 'SIN_SKU') AS skus_resumen,\n  CASE\n    WHEN SUM(oi.cantidad * oi.precio_unitario) >= {{ 50..500 | Importe umbral }} THEN 'ALTO_VALOR'\n    WHEN SUM(oi.cantidad * oi.precio_unitario) > 0 THEN 'ESTANDAR'\n    ELSE 'CERO'\n  END AS segmento_pedido,\n  COUNT(oi.id_linea_pedido_cliente) AS total_lineas,\n  SUM(oi.cantidad * oi.precio_unitario) AS importe_bruto\nFROM\n  pedidos_clientes AS o\n  INNER JOIN clientes AS c\n    ON c.id_cliente = o.id_cliente\n    AND c.es_activo = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM lineas_pedido_cliente AS lpc\n        INNER JOIN productos AS prod\n          ON prod.id_producto = lpc.id_producto\n          AND prod.es_activo = TRUE\n          AND prod.precio_unitario <= (\n            SELECT AVG(prod2.precio_unitario)\n            FROM productos AS prod2\n            WHERE prod2.es_activo = TRUE\n          )\n          AND prod.id_linea IN (\n            SELECT lp2.id_linea\n            FROM lineas_producto AS lp2\n            WHERE lp2.es_activa = TRUE\n          )\n      WHERE\n        lpc.id_pedido_cliente = o.id_pedido_cliente\n        AND lpc.cantidad > 0\n    )\n  INNER JOIN lineas_pedido_cliente AS oi\n    ON oi.id_pedido_cliente = o.id_pedido_cliente\n    AND oi.descuento_pct = (\n      SELECT MIN(oi_min.descuento_pct)\n      FROM lineas_pedido_cliente AS oi_min\n      WHERE oi_min.id_pedido_cliente = o.id_pedido_cliente\n    )\n    AND oi.precio_unitario >= ALL (\n      SELECT oi_sub.precio_unitario\n      FROM lineas_pedido_cliente AS oi_sub\n      WHERE oi_sub.id_pedido_cliente = o.id_pedido_cliente\n    )\n  INNER JOIN productos AS p\n    ON p.id_producto = oi.id_producto\n    AND p.id_linea IN (\n      SELECT lp.id_linea\n      FROM lineas_producto AS lp\n      WHERE lp.es_activa = TRUE\n        AND EXISTS (\n          SELECT 1\n          FROM existencias AS st\n          WHERE st.id_producto = p.id_producto\n            AND st.cantidad > 0\n            AND st.id_almacen IN (\n              SELECT w.id_almacen\n              FROM almacenes AS w\n              WHERE w.capacidad > 0\n            )\n        )\n    )\n  INNER JOIN (\n    SELECT lp3.id_linea, lp3.nombre AS etiqueta\n    FROM lineas_producto AS lp3\n    WHERE lp3.es_activa = TRUE\n      AND lp3.id_linea >= {{ 1..5 | Línea mínima }}\n\n    UNION ALL\n\n    SELECT 0 AS id_linea, 'SIN_LINEA' AS etiqueta\n  ) AS lineas_extra\n    ON lineas_extra.id_linea = p.id_linea\n    AND lineas_extra.id_linea >= (\n      SELECT MIN(lp4.id_linea)\n      FROM lineas_producto AS lp4\n      WHERE lp4.es_activa = TRUE\n    )\nWHERE\n  o.estado NOT IN ('cancelado', 'borrador')\n  AND c.nombre LIKE {{ SELECT 'C%' | Prefijo de cliente }} ESCAPE '!'\nGROUP BY\n  o.id_pedido_cliente,\n  c.nombre,\n  c.id_ciudad,\n  c.correo,\n  c.segmento,\n  o.estado,\n  o.fecha_pedido,\n  lineas_extra.id_linea\nHAVING\n  COUNT(oi.id_linea_pedido_cliente) >= 1\n  AND SUM(oi.cantidad * oi.precio_unitario) > 0\nORDER BY\n  importe_bruto DESC NULLS LAST,\n  id_pedido ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_pedido",
+          "cliente_limpio",
+          "skus_resumen",
+          "segmento_pedido",
+          "total_lineas",
+          "importe_bruto"
+        ],
+        "rows": [
+          [
+            97,
+            "CALZEDONIA",
+            "GAR-004",
+            "ALTO_VALOR",
+            1,
+            4624.96
+          ],
+          [
+            64,
+            "CARREFOUR CITY",
+            "HOM-002",
+            "ALTO_VALOR",
+            1,
+            2770.32
+          ],
+          [
+            68,
+            "CORTEFIEL",
+            "SPO-002",
+            "ALTO_VALOR",
+            1,
+            1152.8999999999999
+          ],
+          [
+            57,
+            "CALZEDONIA",
+            "SPO-001",
+            "ALTO_VALOR",
+            1,
+            838.0999999999999
+          ],
+          [
+            86,
+            "CASA",
+            "AUT-002",
+            "ALTO_VALOR",
+            1,
+            542.47
+          ],
+          [
+            6,
+            "CASA",
+            "ELE-003",
+            "ALTO_VALOR",
+            1,
+            426.59999999999997
+          ]
+        ]
+      },
+      "folder": "O · Macroconsultas",
+      "color": "#d3ecf3"
+    },
+    {
+      "name": "O02 · Macroconsulta de compras y proveedores",
+      "description": "Consulta analítica de pedidos a proveedores con productos y almacenes: subconsultas anidadas en los ON (EXISTS con AVG e IN, ALL con MIN, COALESCE con SUM), tabla derivada con UNION ALL, GROUP_CONCAT de SKU, CASE con parámetro de rango, LIKE con parámetro SELECT, filtros de estado, GROUP BY, HAVING y ordenación con LIMIT/OFFSET.",
+      "keywords": [
+        "empresa",
+        "macroconsulta",
+        "macroconsulta",
+        "subconsultas",
+        "join",
+        "group-concat",
+        "parametros",
+        "case"
+      ],
+      "sql": "/* Macroconsulta analítica de compras y proveedores con subconsultas anidadas */\nSELECT\n  DISTINCT s.id_proveedor AS id_proveedor,\n  UPPER(TRIM(s.nombre)) AS proveedor_limpio,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.sku, 1, 8) ORDER BY p.sku ASC SEPARATOR ' | '), 'SIN_SKU') AS skus_resumen,\n  CASE\n    WHEN SUM(lp.cantidad * lp.coste_unitario) >= {{ 500..1400 | Importe umbral }} THEN 'ALTO_VOLUMEN'\n    WHEN SUM(lp.cantidad * lp.coste_unitario) > 0 THEN 'ESTANDAR'\n    ELSE 'CERO'\n  END AS segmento_compra,\n  COUNT(lp.id_linea_pedido_proveedor) AS total_lineas,\n  SUM(lp.cantidad * lp.coste_unitario) AS coste_bruto\nFROM\n  pedidos_proveedores AS o\n  INNER JOIN proveedores AS s\n    ON s.id_proveedor = o.id_proveedor\n    AND s.es_activo = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM lineas_pedido_proveedor AS lpp\n        INNER JOIN productos AS pr\n          ON pr.id_producto = lpp.id_producto\n          AND pr.es_activo = TRUE\n          AND pr.coste_unitario <= (\n            SELECT AVG(pr2.coste_unitario)\n            FROM productos AS pr2\n            WHERE pr2.es_activo = TRUE\n          )\n          AND pr.id_linea IN (\n            SELECT pl2.id_linea\n            FROM lineas_producto AS pl2\n            WHERE pl2.es_activa = TRUE\n          )\n      WHERE\n        lpp.id_pedido_proveedor = o.id_pedido_proveedor\n        AND lpp.cantidad > 0\n    )\n  INNER JOIN lineas_pedido_proveedor AS lp\n    ON lp.id_pedido_proveedor = o.id_pedido_proveedor\n    AND lp.descuento_pct = (\n      SELECT MIN(lp_min.descuento_pct)\n      FROM lineas_pedido_proveedor AS lp_min\n      WHERE lp_min.id_pedido_proveedor = o.id_pedido_proveedor\n    )\n    AND lp.coste_unitario >= ALL (\n      SELECT lp_sub.coste_unitario\n      FROM lineas_pedido_proveedor AS lp_sub\n      WHERE lp_sub.id_pedido_proveedor = o.id_pedido_proveedor\n    )\n  INNER JOIN productos AS p\n    ON p.id_producto = lp.id_producto\n    AND p.id_linea IN (\n      SELECT pl.id_linea\n      FROM lineas_producto AS pl\n      WHERE pl.es_activa = TRUE\n        AND EXISTS (\n          SELECT 1\n          FROM existencias AS st\n          WHERE st.id_producto = p.id_producto\n            AND st.cantidad > 0\n            AND st.id_almacen IN (\n              SELECT w.id_almacen\n              FROM almacenes AS w\n              WHERE w.es_activo = TRUE\n            )\n        )\n    )\n  INNER JOIN (\n    SELECT pl3.id_linea, pl3.nombre AS etiqueta\n    FROM lineas_producto AS pl3\n    WHERE pl3.es_activa = TRUE\n      AND pl3.id_linea >= {{ 1..5 | Línea mínima }}\n\n    UNION ALL\n\n    SELECT 0 AS id_linea, 'SIN_LINEA' AS etiqueta\n  ) AS lineas_extra\n    ON lineas_extra.id_linea = p.id_linea\n    AND lineas_extra.id_linea >= (\n      SELECT MIN(pl4.id_linea)\n      FROM lineas_producto AS pl4\n      WHERE pl4.es_activa = TRUE\n    )\nWHERE\n  o.estado NOT IN ('cancelado', 'borrador')\n  AND s.nombre LIKE {{ SELECT 'A%' | Prefijo de proveedor }} ESCAPE '!'\nGROUP BY\n  s.id_proveedor,\n  s.nombre\nHAVING\n  COUNT(lp.id_linea_pedido_proveedor) >= 1\n  AND SUM(lp.cantidad * lp.coste_unitario) > 0\nORDER BY\n  coste_bruto DESC NULLS LAST,\n  id_proveedor ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_proveedor",
+          "proveedor_limpio",
+          "skus_resumen",
+          "segmento_compra",
+          "total_lineas",
+          "coste_bruto"
+        ],
+        "rows": [
+          [
+            7,
+            "AUTOPARTES IBÉRICA",
+            "FAS-003",
+            "ALTO_VOLUMEN",
+            3,
+            5977.4
+          ],
+          [
+            11,
+            "ANDES LOGISTICS",
+            "ELE-001 | GAR-003",
+            "ALTO_VOLUMEN",
+            2,
+            2351.14
+          ],
+          [
+            5,
+            "ATLAS TEXTILES",
+            "SPO-001",
+            "ESTANDAR",
+            1,
+            273.6
+          ]
+        ]
+      },
+      "folder": "O · Macroconsultas",
+      "color": "#d3ecf3"
     }
   ],
   "scripts": [

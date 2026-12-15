@@ -1,8 +1,8 @@
-# SQL tests · Enterprise management (23 tables, 570 queries, 47 scripts)
+# SQL tests · Enterprise management (23 tables, 572 queries, 47 scripts)
 
 Document generated from `tests-sql-enterprise-en.json`.
 
-**Contents:** 23 tables · 570 queries · 47 scripts.
+**Contents:** 23 tables · 572 queries · 47 scripts.
 
 > Load `tests-sql-enterprise-en.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -7172,6 +7172,228 @@ SELECT COUNT(DISTINCT CASE WHEN is_active THEN segment END) AS active_categories
 ```
 
 {{query:N84 · COUNT DISTINCT over a CASE expression}}
+
+### O · Macroqueries
+
+#### O01 · Macroquery for orders, customers and products
+
+Analytical order query with customer, products and stock: several correlated subqueries in the ON clauses of INNER JOIN (EXISTS with AVG and IN, ALL with MIN, COALESCE with SUM), a derived table with UNION ALL, GROUP_CONCAT with DISTINCT and ORDER BY, a CASE with a range parameter, a LIKE filter with a SELECT parameter and ESCAPE, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.
+
+Keywords: `enterprise`, `macroquery`, `macroquery`, `subqueries`, `join`, `group-concat`, `parameters`, `case`
+
+```sql
+/* Analytical macroquery for orders and customers with nested subqueries */
+SELECT
+  DISTINCT o.id_customer_order AS order_id,
+  UPPER(TRIM(c.name)) AS clean_customer,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.sku, 1, 8) ORDER BY p.sku ASC SEPARATOR ' | '), 'NO_SKU') AS sku_summary,
+  CASE
+    WHEN SUM(oi.quantity * oi.unit_price) >= {{ 50..500 | Threshold amount }} THEN 'HIGH_VALUE'
+    WHEN SUM(oi.quantity * oi.unit_price) > 0 THEN 'STANDARD'
+    ELSE 'ZERO'
+  END AS order_segment,
+  COUNT(oi.id_customer_order_line) AS line_count,
+  SUM(oi.quantity * oi.unit_price) AS gross_amount
+FROM
+  customer_orders AS o
+  INNER JOIN customers AS c
+    ON c.id_customer = o.id_customer
+    AND c.is_active = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM customer_order_lines AS lpc
+        INNER JOIN products AS prod
+          ON prod.id_product = lpc.id_product
+          AND prod.is_active = TRUE
+          AND prod.unit_price <= (
+            SELECT AVG(prod2.unit_price)
+            FROM products AS prod2
+            WHERE prod2.is_active = TRUE
+          )
+          AND prod.id_line IN (
+            SELECT lp2.id_line
+            FROM product_lines AS lp2
+            WHERE lp2.is_active = TRUE
+          )
+      WHERE
+        lpc.id_customer_order = o.id_customer_order
+        AND lpc.quantity > 0
+    )
+  INNER JOIN customer_order_lines AS oi
+    ON oi.id_customer_order = o.id_customer_order
+    AND oi.discount_pct = (
+      SELECT MIN(oi_min.discount_pct)
+      FROM customer_order_lines AS oi_min
+      WHERE oi_min.id_customer_order = o.id_customer_order
+    )
+    AND oi.unit_price >= ALL (
+      SELECT oi_sub.unit_price
+      FROM customer_order_lines AS oi_sub
+      WHERE oi_sub.id_customer_order = o.id_customer_order
+    )
+  INNER JOIN products AS p
+    ON p.id_product = oi.id_product
+    AND p.id_line IN (
+      SELECT lp.id_line
+      FROM product_lines AS lp
+      WHERE lp.is_active = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM inventory AS st
+          WHERE st.id_product = p.id_product
+            AND st.quantity > 0
+            AND st.id_warehouse IN (
+              SELECT w.id_warehouse
+              FROM warehouses AS w
+              WHERE w.capacity > 0
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT lp3.id_line, lp3.name AS label
+    FROM product_lines AS lp3
+    WHERE lp3.is_active = TRUE
+      AND lp3.id_line >= {{ 1..5 | Minimum line }}
+
+    UNION ALL
+
+    SELECT 0 AS id_line, 'NO_LINE' AS label
+  ) AS extra_lines
+    ON extra_lines.id_line = p.id_line
+    AND extra_lines.id_line >= (
+      SELECT MIN(lp4.id_line)
+      FROM product_lines AS lp4
+      WHERE lp4.is_active = TRUE
+    )
+WHERE
+  o.status NOT IN ('cancelled', 'draft')
+  AND c.name LIKE {{ SELECT 'C%' | Customer prefix }} ESCAPE '!'
+GROUP BY
+  o.id_customer_order,
+  c.name,
+  c.id_city,
+  c.email,
+  c.segment,
+  o.status,
+  o.order_date,
+  extra_lines.id_line
+HAVING
+  COUNT(oi.id_customer_order_line) >= 1
+  AND SUM(oi.quantity * oi.unit_price) > 0
+ORDER BY
+  gross_amount DESC NULLS LAST,
+  order_id ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O01 · Macroquery for orders, customers and products}}
+
+#### O02 · Macroquery for purchases and suppliers
+
+Analytical supplier-order query with products and warehouses: nested subqueries in the ON clauses (EXISTS with AVG and IN, ALL with MIN, COALESCE with SUM), a derived table with UNION ALL, GROUP_CONCAT of SKUs, a CASE with a range parameter, LIKE with a SELECT parameter, status filters, GROUP BY, HAVING and ordering with LIMIT/OFFSET.
+
+Keywords: `enterprise`, `macroquery`, `macroquery`, `subqueries`, `join`, `group-concat`, `parameters`, `case`
+
+```sql
+/* Analytical macroquery for purchases and suppliers with nested subqueries */
+SELECT
+  DISTINCT s.id_supplier AS id_supplier,
+  UPPER(TRIM(s.name)) AS clean_supplier,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.sku, 1, 8) ORDER BY p.sku ASC SEPARATOR ' | '), 'NO_SKU') AS sku_summary,
+  CASE
+    WHEN SUM(lp.quantity * lp.unit_cost) >= {{ 500..1400 | Threshold amount }} THEN 'HIGH_VOLUME'
+    WHEN SUM(lp.quantity * lp.unit_cost) > 0 THEN 'STANDARD'
+    ELSE 'ZERO'
+  END AS purchase_segment,
+  COUNT(lp.id_supplier_order_line) AS line_count,
+  SUM(lp.quantity * lp.unit_cost) AS gross_cost
+FROM
+  supplier_orders AS o
+  INNER JOIN suppliers AS s
+    ON s.id_supplier = o.id_supplier
+    AND s.is_active = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM supplier_order_lines AS lpp
+        INNER JOIN products AS pr
+          ON pr.id_product = lpp.id_product
+          AND pr.is_active = TRUE
+          AND pr.unit_cost <= (
+            SELECT AVG(pr2.unit_cost)
+            FROM products AS pr2
+            WHERE pr2.is_active = TRUE
+          )
+          AND pr.id_line IN (
+            SELECT pl2.id_line
+            FROM product_lines AS pl2
+            WHERE pl2.is_active = TRUE
+          )
+      WHERE
+        lpp.id_supplier_order = o.id_supplier_order
+        AND lpp.quantity > 0
+    )
+  INNER JOIN supplier_order_lines AS lp
+    ON lp.id_supplier_order = o.id_supplier_order
+    AND lp.discount_pct = (
+      SELECT MIN(lp_min.discount_pct)
+      FROM supplier_order_lines AS lp_min
+      WHERE lp_min.id_supplier_order = o.id_supplier_order
+    )
+    AND lp.unit_cost >= ALL (
+      SELECT lp_sub.unit_cost
+      FROM supplier_order_lines AS lp_sub
+      WHERE lp_sub.id_supplier_order = o.id_supplier_order
+    )
+  INNER JOIN products AS p
+    ON p.id_product = lp.id_product
+    AND p.id_line IN (
+      SELECT pl.id_line
+      FROM product_lines AS pl
+      WHERE pl.is_active = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM inventory AS st
+          WHERE st.id_product = p.id_product
+            AND st.quantity > 0
+            AND st.id_warehouse IN (
+              SELECT w.id_warehouse
+              FROM warehouses AS w
+              WHERE w.is_active = TRUE
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT pl3.id_line, pl3.name AS label
+    FROM product_lines AS pl3
+    WHERE pl3.is_active = TRUE
+      AND pl3.id_line >= {{ 1..5 | Minimum line }}
+
+    UNION ALL
+
+    SELECT 0 AS id_line, 'NO_LINE' AS label
+  ) AS extra_lines
+    ON extra_lines.id_line = p.id_line
+    AND extra_lines.id_line >= (
+      SELECT MIN(pl4.id_line)
+      FROM product_lines AS pl4
+      WHERE pl4.is_active = TRUE
+    )
+WHERE
+  o.status NOT IN ('cancelled', 'draft')
+  AND s.name LIKE {{ SELECT 'A%' | Supplier prefix }} ESCAPE '!'
+GROUP BY
+  s.id_supplier,
+  s.name
+HAVING
+  COUNT(lp.id_supplier_order_line) >= 1
+  AND SUM(lp.quantity * lp.unit_cost) > 0
+ORDER BY
+  gross_cost DESC NULLS LAST,
+  id_supplier ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O02 · Macroquery for purchases and suppliers}}
 
 ## Scripts
 

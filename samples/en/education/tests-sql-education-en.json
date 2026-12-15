@@ -22,7 +22,8 @@
     "E · Views",
     "H · Scripts as tables",
     "I · Parameters",
-    "N · EBNF limit cases"
+    "N · EBNF limit cases",
+    "O · Macroqueries"
   ],
   "folderParents": {
     "Relations and sets": "Queries and analysis",
@@ -15332,6 +15333,80 @@
           ]
         ]
       }
+    },
+    {
+      "name": "O01 · Macroquery for enrollments and students",
+      "description": "Analytical enrollment query grouped by student: nested subqueries in the ON clauses (EXISTS with AVG and IN, ALL with MIN, COALESCE with SUM and AVG), a derived degree table with UNION ALL, GROUP_CONCAT of subjects, a CASE with a range parameter, LIKE with a SELECT parameter and ESCAPE, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.",
+      "keywords": [
+        "education",
+        "macroquery",
+        "macroquery",
+        "subqueries",
+        "join",
+        "group-concat",
+        "parameters",
+        "case"
+      ],
+      "sql": "/* Analytical macroquery for enrollments and students with nested subqueries */\nSELECT\n  DISTINCT e.id_student AS id_student,\n  UPPER(TRIM(e.name || ' ' || e.last_name)) AS clean_student,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(a.name, 1, 12) ORDER BY a.name ASC SEPARATOR ' | '), 'NO_SUBJECT') AS subject_summary,\n  CASE\n    WHEN SUM(COALESCE(m.grade, 0) * a.credits) >= {{ 100..500 | Grade threshold }} THEN 'HIGH_PERFORMANCE'\n    WHEN SUM(COALESCE(m.grade, 0) * a.credits) > 0 THEN 'STANDARD'\n    ELSE 'NO_GRADE'\n  END AS record_segment,\n  COUNT(m.id_enrollment) AS enrollment_count,\n  SUM(m.grade * a.credits) AS weighted_credits\nFROM\n  enrollments AS m\n  INNER JOIN students AS e\n    ON e.id_student = m.id_student\n    AND e.has_scholarship = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM subjects AS a_t\n        INNER JOIN degrees AS es_t\n          ON es_t.code = a_t.degree_code\n          AND es_t.is_official = TRUE\n          AND es_t.credits >= (\n            SELECT AVG(es2.credits)\n            FROM degrees AS es2\n            WHERE es2.is_official = TRUE\n          )\n          AND es_t.code IN (\n            SELECT es3.code\n            FROM degrees AS es3\n            WHERE es3.level <> ''\n          )\n      WHERE\n        a_t.degree_code = e.degree_code\n        AND a_t.year > 0\n    )\n  INNER JOIN subjects AS a\n    ON a.id_subject = m.id_subject\n    AND a.classroom_hours <= (\n      SELECT AVG(a_min.classroom_hours)\n      FROM subjects AS a_min\n      WHERE a_min.degree_code = a.degree_code\n    )\n    AND a.credits >= ALL (\n      SELECT a_sub.credits\n      FROM subjects AS a_sub\n      WHERE a_sub.degree_code = a.degree_code\n    )\n  INNER JOIN degrees AS es\n    ON es.code = a.degree_code\n    AND es.level IN (\n      SELECT es4.level\n      FROM degrees AS es4\n      WHERE es4.is_official = TRUE\n        AND EXISTS (\n          SELECT 1\n          FROM campuses AS s\n          WHERE s.id_campus = e.id_campus\n            AND s.max_capacity > (\n              SELECT COALESCE(SUM(au.capacity), 0)\n              FROM classrooms AS au\n                INNER JOIN buildings AS ed\n                  ON ed.id_building = au.id_building\n              WHERE ed.id_campus = s.id_campus\n            )\n        )\n    )\n  INNER JOIN (\n    SELECT es5.code AS plan_code, es5.credits AS plan_credits\n    FROM degrees AS es5\n    WHERE es5.is_official = TRUE\n      AND es5.credits >= {{ 90..240 | Minimum credits }}\n\n    UNION ALL\n\n    SELECT 'NO_PLAN' AS plan_code, 0 AS plan_credits\n  ) AS plans\n    ON plans.plan_code = a.degree_code\n    AND plans.plan_credits >= (\n      SELECT MIN(es6.credits)\n      FROM degrees AS es6\n      WHERE es6.is_official = TRUE\n    )\nWHERE\n  m.status NOT IN ('cancelled')\n  AND e.email LIKE {{ SELECT '%.es' | Email domain }} ESCAPE '!'\nGROUP BY\n  e.id_student,\n  e.name,\n  e.last_name,\n  e.email,\n  e.degree_code,\n  e.id_campus,\n  es.level,\n  plans.plan_code\nHAVING\n  COUNT(m.id_enrollment) >= 1\n  AND SUM(m.grade * a.credits) > 0\nORDER BY\n  weighted_credits DESC NULLS LAST,\n  id_student ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_student",
+          "clean_student",
+          "subject_summary",
+          "record_segment",
+          "enrollment_count",
+          "weighted_credits"
+        ],
+        "rows": [
+          [
+            23,
+            "SARA GUERRERO VIDAL",
+            "Compilers",
+            "STANDARD",
+            1,
+            33
+          ]
+        ]
+      },
+      "folder": "O · Macroqueries",
+      "color": "#d3ecf3"
+    },
+    {
+      "name": "O02 · Macroquery for subjects and students",
+      "description": "Analytical subject query grouped by course: nested subqueries in the ON clauses (EXISTS with AVG and IN, IN with AVG, ALL with MIN), a derived teacher table with UNION ALL, GROUP_CONCAT of surnames, AVG and a CASE with a range parameter, LIKE with a SELECT parameter, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.",
+      "keywords": [
+        "education",
+        "macroquery",
+        "macroquery",
+        "subqueries",
+        "join",
+        "group-concat",
+        "parameters",
+        "case"
+      ],
+      "sql": "/* Analytical macroquery for subjects and students with nested subqueries */\nSELECT\n  DISTINCT a.id_subject AS id_subject,\n  UPPER(TRIM(a.name)) AS clean_subject,\n  COALESCE(GROUP_CONCAT(DISTINCT e.last_name ORDER BY e.last_name ASC SEPARATOR ' | '), 'NO_STUDENT') AS last_names_summary,\n  CASE\n    WHEN AVG(COALESCE(m.grade, 0)) >= {{ 4..9 | Grade threshold }} THEN 'HIGH_PERFORMANCE'\n    WHEN AVG(COALESCE(m.grade, 0)) > 0 THEN 'AVERAGE'\n    ELSE 'NO_GRADE'\n  END AS subject_segment,\n  COUNT(m.id_enrollment) AS enrollment_count,\n  SUM(COALESCE(m.grade, 0)) AS grade_sum\nFROM\n  enrollments AS m\n  INNER JOIN subjects AS a\n    ON a.id_subject = m.id_subject\n    AND a.year > 0\n    AND EXISTS (\n      SELECT 1\n      FROM degrees AS es_t\n        INNER JOIN teachers AS d_t\n          ON d_t.id_teacher = a.id_teacher\n          AND d_t.is_researcher = TRUE\n          AND d_t.weekly_hours <= (\n            SELECT AVG(d2.weekly_hours)\n            FROM teachers AS d2\n            WHERE d2.is_researcher = TRUE\n          )\n          AND d_t.category IN (\n            SELECT d3.category\n            FROM teachers AS d3\n            WHERE d3.weekly_hours > 0\n          )\n      WHERE\n        es_t.code = a.degree_code\n        AND es_t.is_official = TRUE\n        AND es_t.credits >= (\n          SELECT MIN(es2.credits)\n          FROM degrees AS es2\n          WHERE es2.is_official = TRUE\n        )\n    )\n  INNER JOIN students AS e\n    ON e.id_student = m.id_student\n    AND e.id_campus IN (\n      SELECT s.id_campus\n      FROM campuses AS s\n      WHERE s.is_main = TRUE\n        OR s.max_capacity > (\n          SELECT AVG(s2.max_capacity)\n          FROM campuses AS s2\n        )\n    )\n  INNER JOIN degrees AS es\n    ON es.code = a.degree_code\n    AND es.level IN (\n      SELECT es4.level\n      FROM degrees AS es4\n      WHERE es4.is_official = TRUE\n        AND EXISTS (\n          SELECT 1\n          FROM subjects AS a4\n          WHERE a4.degree_code = es4.code\n            AND a4.credits >= ALL (\n              SELECT a5.credits\n              FROM subjects AS a5\n              WHERE a5.degree_code = a4.degree_code\n            )\n        )\n    )\n  INNER JOIN (\n    SELECT d4.id_teacher AS extra_teacher_id, d4.category AS extra_category\n    FROM teachers AS d4\n    WHERE d4.is_researcher = TRUE\n      AND d4.weekly_hours >= {{ 1..20 | Minimum hours }}\n\n    UNION ALL\n\n    SELECT 0 AS extra_teacher_id, 'NO_TEACHER' AS extra_category\n  ) AS extra_teachers\n    ON extra_teachers.extra_teacher_id = a.id_teacher\n    AND extra_teachers.extra_teacher_id >= (\n      SELECT MIN(d5.id_teacher)\n      FROM teachers AS d5\n      WHERE d5.is_researcher = TRUE\n    )\nWHERE\n  m.status NOT IN ('cancelled')\n  AND e.email LIKE {{ SELECT '%.es' | Email domain }} ESCAPE '!'\nGROUP BY\n  a.id_subject,\n  a.name\nHAVING\n  COUNT(m.id_enrollment) >= 1\n  AND SUM(COALESCE(m.grade, 0)) > 0\nORDER BY\n  grade_sum DESC NULLS LAST,\n  id_subject ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_subject",
+          "clean_subject",
+          "last_names_summary",
+          "subject_segment",
+          "enrollment_count",
+          "grade_sum"
+        ],
+        "rows": [
+          [
+            3,
+            "COMPILERS",
+            "García López | Guerrero Vidal | Gómez Frías | Reyes Baena",
+            "AVERAGE",
+            4,
+            12
+          ]
+        ]
+      },
+      "folder": "O · Macroqueries",
+      "color": "#d3ecf3"
     }
   ],
   "scripts": [

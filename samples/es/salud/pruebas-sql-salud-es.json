@@ -22,7 +22,8 @@
     "E · Vistas",
     "H · Scripts como tablas",
     "I · Parámetros",
-    "N · Casos límite de la EBNF"
+    "N · Casos límite de la EBNF",
+    "O · Macroconsultas"
   ],
   "folderParents": {
     "Relaciones y conjuntos": "Consultas y análisis",
@@ -31231,6 +31232,80 @@
           ]
         ]
       }
+    },
+    {
+      "name": "O01 · Macroconsulta de prescripciones y pacientes",
+      "description": "Consulta analítica de prescripciones agrupada por paciente: subconsultas anidadas en los ON (EXISTS con AVG e IN, ALL con MIN, GROUP BY en una tabla derivada), tabla derivada de vías con UNION ALL, GROUP_CONCAT de medicamentos, CASE con parámetro de rango, LIKE con parámetro SELECT y ESCAPE, GROUP BY, HAVING, ORDER BY y LIMIT/OFFSET.",
+      "keywords": [
+        "salud",
+        "macroconsulta",
+        "macroconsulta",
+        "subconsultas",
+        "join",
+        "group-concat",
+        "parametros",
+        "case"
+      ],
+      "sql": "/* Macroconsulta analítica de prescripciones y pacientes con subconsultas anidadas */\nSELECT\n  DISTINCT p.id_paciente AS id_paciente,\n  UPPER(TRIM(p.nombre || ' ' || p.apellidos)) AS paciente_limpio,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(med.nombre, 1, 10) ORDER BY med.nombre ASC SEPARATOR ' | '), 'SIN_MEDICAMENTO') AS medicamentos_resumen,\n  CASE\n    WHEN SUM(pr.cantidad * med.precio) >= {{ 50..500 | Importe umbral }} THEN 'ALTO_COSTE'\n    WHEN SUM(pr.cantidad * med.precio) > 0 THEN 'ESTANDAR'\n    ELSE 'CERO'\n  END AS segmento_tratamiento,\n  COUNT(pr.id_prescripcion) AS total_prescripciones,\n  SUM(pr.cantidad * med.precio) AS coste_bruto\nFROM\n  prescripciones AS pr\n  INNER JOIN tratamientos AS t\n    ON t.id_tratamiento = pr.id_tratamiento\n    AND t.activo = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM diagnosticos AS d\n        INNER JOIN especialidades AS esp\n          ON esp.id_especialidad = d.id_especialidad\n          AND esp.requiere_uci = TRUE\n          AND esp.anios_residencia >= (\n            SELECT AVG(esp2.anios_residencia)\n            FROM especialidades AS esp2\n            WHERE esp2.requiere_uci = TRUE\n          )\n          AND esp.id_especialidad IN (\n            SELECT esp3.id_especialidad\n            FROM especialidades AS esp3\n            WHERE esp3.area <> ''\n          )\n      WHERE\n        d.id_diagnostico = t.id_diagnostico\n        AND d.gravedad <> 'Leve'\n    )\n  INNER JOIN pacientes AS p\n    ON p.id_paciente = t.id_paciente\n    AND p.es_cronico = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM seguros AS sg\n        INNER JOIN facturas AS fac\n          ON fac.id_paciente = p.id_paciente\n          AND fac.importe <= (\n            SELECT AVG(fac2.importe)\n            FROM facturas AS fac2\n            WHERE fac2.pagada = TRUE\n          )\n          AND fac.metodo_pago IN (\n            SELECT fac3.metodo_pago\n            FROM facturas AS fac3\n            WHERE fac3.pagada = TRUE\n          )\n      WHERE\n        sg.id_seguro = p.id_seguro\n        AND sg.cubre_cirugia = TRUE\n        AND sg.cobertura_porcentaje > 50\n    )\n  INNER JOIN medicamentos AS med\n    ON med.id_medicamento = pr.id_medicamento\n    AND med.requiere_receta = TRUE\n    AND pr.duracion_dias = (\n      SELECT MIN(pr_min.duracion_dias)\n      FROM prescripciones AS pr_min\n      WHERE pr_min.id_medicamento = med.id_medicamento\n    )\n    AND pr.cantidad >= ALL (\n      SELECT pr_sub.cantidad\n      FROM prescripciones AS pr_sub\n      WHERE pr_sub.id_medicamento = med.id_medicamento\n    )\n  INNER JOIN (\n    SELECT med2.via AS via_medicamento, AVG(med2.precio) AS precio_medio\n    FROM medicamentos AS med2\n    WHERE med2.requiere_receta = TRUE\n      AND med2.precio >= {{ 1..10 | Precio mínimo }}\n\n    GROUP BY med2.via\n\n    UNION ALL\n\n    SELECT 'SIN_VIA' AS via_medicamento, 0 AS precio_medio\n  ) AS vias\n    ON vias.via_medicamento = med.via\n    AND vias.precio_medio >= (\n      SELECT MIN(med3.precio)\n      FROM medicamentos AS med3\n      WHERE med3.requiere_receta = TRUE\n    )\nWHERE\n  p.email LIKE {{ SELECT '%.com' | Dominio de correo }} ESCAPE '!'\n  AND pr.frecuencia_horas NOT IN (0)\nGROUP BY\n  p.id_paciente,\n  p.nombre,\n  p.apellidos\nHAVING\n  COUNT(pr.id_prescripcion) >= 1\n  AND SUM(pr.cantidad * med.precio) > 0\nORDER BY\n  coste_bruto DESC NULLS LAST,\n  id_paciente ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_paciente",
+          "paciente_limpio",
+          "medicamentos_resumen",
+          "segmento_tratamiento",
+          "total_prescripciones",
+          "coste_bruto"
+        ],
+        "rows": [
+          [
+            15,
+            "PILAR IGLESIAS NAVARRO",
+            "Warfarina",
+            "ESTANDAR",
+            1,
+            18.6
+          ]
+        ]
+      },
+      "folder": "O · Macroconsultas",
+      "color": "#d3ecf3"
+    },
+    {
+      "name": "O02 · Macroconsulta de intervenciones y médicos",
+      "description": "Consulta analítica de intervenciones agrupada por médico: subconsultas anidadas en los ON (EXISTS con AVG, IN y MIN), tabla derivada de especialidades con UNION ALL, GROUP_CONCAT de pacientes, SUM y CASE con parámetro de rango, filtros de riesgo y LIKE con parámetro SELECT, GROUP BY, HAVING, ORDER BY y LIMIT/OFFSET.",
+      "keywords": [
+        "salud",
+        "macroconsulta",
+        "macroconsulta",
+        "subconsultas",
+        "join",
+        "group-concat",
+        "parametros",
+        "case"
+      ],
+      "sql": "/* Macroconsulta analítica de intervenciones y médicos con subconsultas anidadas */\nSELECT\n  DISTINCT m.id_medico AS id_medico,\n  UPPER(TRIM(m.nombre || ' ' || m.apellidos)) AS medico_limpio,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.nombre, 1, 10) ORDER BY p.nombre ASC SEPARATOR ' | '), 'SIN_PACIENTE') AS pacientes_resumen,\n  CASE\n    WHEN SUM(ix.coste) >= {{ 1000..1800 | Coste umbral }} THEN 'ALTO_COSTE'\n    WHEN SUM(ix.coste) > 0 THEN 'ESTANDAR'\n    ELSE 'CERO'\n  END AS segmento_intervenciones,\n  COUNT(ix.id_intervencion) AS total_intervenciones,\n  SUM(ix.coste) AS coste_bruto\nFROM\n  intervenciones AS ix\n  INNER JOIN medicos AS m\n    ON m.id_medico = ix.id_medico\n    AND m.es_investigador = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM especialidades AS esp\n        INNER JOIN servicios AS sv\n          ON sv.id_especialidad = esp.id_especialidad\n          AND sv.es_ambulatorio = FALSE\n          AND sv.capacidad_camas <= (\n            SELECT AVG(sv2.capacidad_camas)\n            FROM servicios AS sv2\n            WHERE sv2.es_ambulatorio = FALSE\n          )\n          AND sv.id_hospital IN (\n            SELECT h.id_hospital\n            FROM hospitales AS h\n            WHERE h.num_camas > (\n              SELECT AVG(h2.num_camas)\n              FROM hospitales AS h2\n            )\n          )\n      WHERE\n        esp.id_especialidad = m.id_especialidad\n        AND esp.anios_residencia >= (\n          SELECT MIN(esp2.anios_residencia)\n          FROM especialidades AS esp2\n        )\n    )\n  INNER JOIN pacientes AS p\n    ON p.id_paciente = ix.id_paciente\n    AND p.es_cronico = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM ingresos AS ing\n        INNER JOIN habitaciones AS hab\n          ON hab.id_habitacion = ing.id_habitacion\n          AND hab.ocupada = TRUE\n          AND hab.num_camas > 0\n          AND hab.id_hospital IN (\n            SELECT h3.id_hospital\n            FROM hospitales AS h3\n            WHERE h3.es_universitario = TRUE\n              AND h3.num_camas >= (\n                SELECT AVG(h4.num_camas)\n                FROM hospitales AS h4\n                WHERE h4.es_universitario = TRUE\n              )\n          )\n      WHERE\n        ing.id_ingreso = ix.id_ingreso\n        AND ing.es_urgente = TRUE\n    )\n  INNER JOIN (\n    SELECT e5.id_especialidad AS id_especialidad_extra, e5.area AS area_extra\n    FROM especialidades AS e5\n    WHERE e5.requiere_uci = TRUE\n      AND e5.anios_residencia >= {{ 1..5 | Años mínimos }}\n\n    UNION ALL\n\n    SELECT 0 AS id_especialidad_extra, 'SIN_AREA' AS area_extra\n  ) AS areas\n    ON areas.id_especialidad_extra = m.id_especialidad\n    AND areas.id_especialidad_extra >= (\n      SELECT MIN(e6.id_especialidad)\n      FROM especialidades AS e6\n      WHERE e6.requiere_uci = TRUE\n    )\nWHERE\n  ix.riesgo NOT IN ('Bajo')\n  AND p.email LIKE {{ SELECT '%.com' | Dominio de correo }} ESCAPE '!'\nGROUP BY\n  m.id_medico,\n  m.nombre,\n  m.apellidos\nHAVING\n  COUNT(ix.id_intervencion) >= 1\n  AND SUM(ix.coste) > 0\nORDER BY\n  coste_bruto DESC NULLS LAST,\n  id_medico ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_medico",
+          "medico_limpio",
+          "pacientes_resumen",
+          "segmento_intervenciones",
+          "total_intervenciones",
+          "coste_bruto"
+        ],
+        "rows": [
+          [
+            23,
+            "ÁNGEL CASTRO RAMÍREZ",
+            "Elena",
+            "ALTO_COSTE",
+            1,
+            6104
+          ]
+        ]
+      },
+      "folder": "O · Macroconsultas",
+      "color": "#d3ecf3"
     }
   ],
   "scripts": [

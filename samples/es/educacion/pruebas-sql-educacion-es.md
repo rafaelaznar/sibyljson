@@ -1,8 +1,8 @@
-# Pruebas SQL · Educación (8 tablas, 301 consultas, 39 scripts)
+# Pruebas SQL · Educación (8 tablas, 303 consultas, 39 scripts)
 
 Documento generado a partir de `pruebas-sql-educacion.json`.
 
-**Contenido:** 8 tablas · 301 consultas · 39 scripts.
+**Contenido:** 8 tablas · 303 consultas · 39 scripts.
 
 > Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -3910,6 +3910,232 @@ SELECT COUNT(DISTINCT CASE WHEN es_principal THEN ciudad END) AS categorias_acti
 ```
 
 {{query:N64 · COUNT DISTINCT sobre una expresión CASE}}
+
+### O · Macroconsultas
+
+#### O01 · Macroconsulta de matrículas y estudiantes
+
+Consulta analítica de matrículas agrupada por estudiante: subconsultas anidadas en los ON (EXISTS con AVG e IN, ALL con MIN, COALESCE con SUM y AVG), tabla derivada de estudios con UNION ALL, GROUP_CONCAT de asignaturas, CASE con parámetro de rango, LIKE con parámetro SELECT y ESCAPE, GROUP BY, HAVING, ORDER BY y LIMIT/OFFSET.
+
+Palabras clave: `educacion`, `macroconsulta`, `macroconsulta`, `subconsultas`, `join`, `group-concat`, `parametros`, `case`
+
+```sql
+/* Macroconsulta analítica de matrículas y estudiantes con subconsultas anidadas */
+SELECT
+  DISTINCT e.id_estudiante AS id_estudiante,
+  UPPER(TRIM(e.nombre || ' ' || e.apellidos)) AS estudiante_limpio,
+  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(a.nombre, 1, 12) ORDER BY a.nombre ASC SEPARATOR ' | '), 'SIN_ASIGNATURA') AS asignaturas_resumen,
+  CASE
+    WHEN SUM(COALESCE(m.nota, 0) * a.creditos) >= {{ 100..500 | Umbral de nota }} THEN 'ALTO_RENDIMIENTO'
+    WHEN SUM(COALESCE(m.nota, 0) * a.creditos) > 0 THEN 'ESTANDAR'
+    ELSE 'SIN_NOTA'
+  END AS segmento_expediente,
+  COUNT(m.id_matricula) AS total_matriculas,
+  SUM(m.nota * a.creditos) AS creditos_ponderados
+FROM
+  matriculas AS m
+  INNER JOIN estudiantes AS e
+    ON e.id_estudiante = m.id_estudiante
+    AND e.es_becado = TRUE
+    AND EXISTS (
+      SELECT 1
+      FROM asignaturas AS a_t
+        INNER JOIN estudios AS es_t
+          ON es_t.codigo = a_t.codigo_estudio
+          AND es_t.es_oficial = TRUE
+          AND es_t.creditos >= (
+            SELECT AVG(es2.creditos)
+            FROM estudios AS es2
+            WHERE es2.es_oficial = TRUE
+          )
+          AND es_t.codigo IN (
+            SELECT es3.codigo
+            FROM estudios AS es3
+            WHERE es3.nivel <> ''
+          )
+      WHERE
+        a_t.codigo_estudio = e.codigo_estudio
+        AND a_t.curso > 0
+    )
+  INNER JOIN asignaturas AS a
+    ON a.id_asignatura = m.id_asignatura
+    AND a.horas_presenciales <= (
+      SELECT AVG(a_min.horas_presenciales)
+      FROM asignaturas AS a_min
+      WHERE a_min.codigo_estudio = a.codigo_estudio
+    )
+    AND a.creditos >= ALL (
+      SELECT a_sub.creditos
+      FROM asignaturas AS a_sub
+      WHERE a_sub.codigo_estudio = a.codigo_estudio
+    )
+  INNER JOIN estudios AS es
+    ON es.codigo = a.codigo_estudio
+    AND es.nivel IN (
+      SELECT es4.nivel
+      FROM estudios AS es4
+      WHERE es4.es_oficial = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM sedes AS s
+          WHERE s.id_sede = e.id_sede
+            AND s.aforo_maximo > (
+              SELECT COALESCE(SUM(au.capacidad), 0)
+              FROM aulas AS au
+                INNER JOIN edificios AS ed
+                  ON ed.id_edificio = au.id_edificio
+              WHERE ed.id_sede = s.id_sede
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT es5.codigo AS codigo_plan, es5.creditos AS creditos_plan
+    FROM estudios AS es5
+    WHERE es5.es_oficial = TRUE
+      AND es5.creditos >= {{ 90..240 | Créditos mínimos }}
+
+    UNION ALL
+
+    SELECT 'SIN_PLAN' AS codigo_plan, 0 AS creditos_plan
+  ) AS planes
+    ON planes.codigo_plan = a.codigo_estudio
+    AND planes.creditos_plan >= (
+      SELECT MIN(es6.creditos)
+      FROM estudios AS es6
+      WHERE es6.es_oficial = TRUE
+    )
+WHERE
+  m.estado NOT IN ('anulada')
+  AND e.email LIKE {{ SELECT '%.es' | Dominio de correo }} ESCAPE '!'
+GROUP BY
+  e.id_estudiante,
+  e.nombre,
+  e.apellidos,
+  e.email,
+  e.codigo_estudio,
+  e.id_sede,
+  es.nivel,
+  planes.codigo_plan
+HAVING
+  COUNT(m.id_matricula) >= 1
+  AND SUM(m.nota * a.creditos) > 0
+ORDER BY
+  creditos_ponderados DESC NULLS LAST,
+  id_estudiante ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O01 · Macroconsulta de matrículas y estudiantes}}
+
+#### O02 · Macroconsulta de asignaturas y estudiantes
+
+Consulta analítica de asignaturas agrupada por materia: subconsultas anidadas en los ON (EXISTS con AVG e IN, IN con AVG, ALL con MIN), tabla derivada de docentes con UNION ALL, GROUP_CONCAT de apellidos, AVG y CASE con parámetro de rango, LIKE con parámetro SELECT, GROUP BY, HAVING, ORDER BY y LIMIT/OFFSET.
+
+Palabras clave: `educacion`, `macroconsulta`, `macroconsulta`, `subconsultas`, `join`, `group-concat`, `parametros`, `case`
+
+```sql
+/* Macroconsulta analítica de asignaturas y estudiantes con subconsultas anidadas */
+SELECT
+  DISTINCT a.id_asignatura AS id_asignatura,
+  UPPER(TRIM(a.nombre)) AS asignatura_limpia,
+  COALESCE(GROUP_CONCAT(DISTINCT e.apellidos ORDER BY e.apellidos ASC SEPARATOR ' | '), 'SIN_ALUMNO') AS apellidos_resumen,
+  CASE
+    WHEN AVG(COALESCE(m.nota, 0)) >= {{ 4..9 | Nota umbral }} THEN 'ALTO_RENDIMIENTO'
+    WHEN AVG(COALESCE(m.nota, 0)) > 0 THEN 'MEDIO'
+    ELSE 'SIN_NOTA'
+  END AS segmento_asignatura,
+  COUNT(m.id_matricula) AS total_matriculas,
+  SUM(COALESCE(m.nota, 0)) AS suma_notas
+FROM
+  matriculas AS m
+  INNER JOIN asignaturas AS a
+    ON a.id_asignatura = m.id_asignatura
+    AND a.curso > 0
+    AND EXISTS (
+      SELECT 1
+      FROM estudios AS es_t
+        INNER JOIN docentes AS d_t
+          ON d_t.id_docente = a.id_docente
+          AND d_t.es_investigador = TRUE
+          AND d_t.horas_semanales <= (
+            SELECT AVG(d2.horas_semanales)
+            FROM docentes AS d2
+            WHERE d2.es_investigador = TRUE
+          )
+          AND d_t.categoria IN (
+            SELECT d3.categoria
+            FROM docentes AS d3
+            WHERE d3.horas_semanales > 0
+          )
+      WHERE
+        es_t.codigo = a.codigo_estudio
+        AND es_t.es_oficial = TRUE
+        AND es_t.creditos >= (
+          SELECT MIN(es2.creditos)
+          FROM estudios AS es2
+          WHERE es2.es_oficial = TRUE
+        )
+    )
+  INNER JOIN estudiantes AS e
+    ON e.id_estudiante = m.id_estudiante
+    AND e.id_sede IN (
+      SELECT s.id_sede
+      FROM sedes AS s
+      WHERE s.es_principal = TRUE
+        OR s.aforo_maximo > (
+          SELECT AVG(s2.aforo_maximo)
+          FROM sedes AS s2
+        )
+    )
+  INNER JOIN estudios AS es
+    ON es.codigo = a.codigo_estudio
+    AND es.nivel IN (
+      SELECT es4.nivel
+      FROM estudios AS es4
+      WHERE es4.es_oficial = TRUE
+        AND EXISTS (
+          SELECT 1
+          FROM asignaturas AS a4
+          WHERE a4.codigo_estudio = es4.codigo
+            AND a4.creditos >= ALL (
+              SELECT a5.creditos
+              FROM asignaturas AS a5
+              WHERE a5.codigo_estudio = a4.codigo_estudio
+            )
+        )
+    )
+  INNER JOIN (
+    SELECT d4.id_docente AS id_docente_extra, d4.categoria AS categoria_extra
+    FROM docentes AS d4
+    WHERE d4.es_investigador = TRUE
+      AND d4.horas_semanales >= {{ 1..20 | Horas mínimas }}
+
+    UNION ALL
+
+    SELECT 0 AS id_docente_extra, 'SIN_DOCENTE' AS categoria_extra
+  ) AS docentes_extra
+    ON docentes_extra.id_docente_extra = a.id_docente
+    AND docentes_extra.id_docente_extra >= (
+      SELECT MIN(d5.id_docente)
+      FROM docentes AS d5
+      WHERE d5.es_investigador = TRUE
+    )
+WHERE
+  m.estado NOT IN ('anulada')
+  AND e.email LIKE {{ SELECT '%.es' | Dominio de correo }} ESCAPE '!'
+GROUP BY
+  a.id_asignatura,
+  a.nombre
+HAVING
+  COUNT(m.id_matricula) >= 1
+  AND SUM(COALESCE(m.nota, 0)) > 0
+ORDER BY
+  suma_notas DESC NULLS LAST,
+  id_asignatura ASC
+LIMIT 50 OFFSET 0;
+```
+
+{{query:O02 · Macroconsulta de asignaturas y estudiantes}}
 
 ## Scripts
 

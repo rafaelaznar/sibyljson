@@ -22,7 +22,8 @@
     "E · Views",
     "H · Scripts as tables",
     "I · Parameters",
-    "N · EBNF limit cases"
+    "N · EBNF limit cases",
+    "O · Macroqueries"
   ],
   "folderParents": {
     "Relations and sets": "Queries and analysis",
@@ -31232,6 +31233,80 @@
           ]
         ]
       }
+    },
+    {
+      "name": "O01 · Macroquery for prescriptions and patients",
+      "description": "Analytical prescription query grouped by patient: nested subqueries in the ON clauses (EXISTS with AVG and IN, ALL with MIN, GROUP BY in a derived table), a derived route table with UNION ALL, GROUP_CONCAT of medications, a CASE with a range parameter, LIKE with a SELECT parameter and ESCAPE, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.",
+      "keywords": [
+        "health",
+        "macroquery",
+        "macroquery",
+        "subqueries",
+        "join",
+        "group-concat",
+        "parameters",
+        "case"
+      ],
+      "sql": "/* Analytical macroquery for prescriptions and patients with nested subqueries */\nSELECT\n  DISTINCT p.id_patient AS id_patient,\n  UPPER(TRIM(p.name || ' ' || p.last_name)) AS clean_patient,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(med.name, 1, 10) ORDER BY med.name ASC SEPARATOR ' | '), 'NO_MEDICATION') AS medication_summary,\n  CASE\n    WHEN SUM(pr.amount * med.price) >= {{ 50..500 | Threshold amount }} THEN 'HIGH_COST'\n    WHEN SUM(pr.amount * med.price) > 0 THEN 'STANDARD'\n    ELSE 'ZERO'\n  END AS treatment_segment,\n  COUNT(pr.id_prescription) AS prescription_count,\n  SUM(pr.amount * med.price) AS gross_cost\nFROM\n  prescriptions AS pr\n  INNER JOIN treatments AS t\n    ON t.id_treatment = pr.id_treatment\n    AND t.active = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM diagnoses AS d\n        INNER JOIN specialties AS esp\n          ON esp.id_specialty = d.id_specialty\n          AND esp.needs_icu = TRUE\n          AND esp.residency_years >= (\n            SELECT AVG(esp2.residency_years)\n            FROM specialties AS esp2\n            WHERE esp2.needs_icu = TRUE\n          )\n          AND esp.id_specialty IN (\n            SELECT esp3.id_specialty\n            FROM specialties AS esp3\n            WHERE esp3.area <> ''\n          )\n      WHERE\n        d.id_diagnosis = t.id_diagnosis\n        AND d.severity <> 'mild'\n    )\n  INNER JOIN patients AS p\n    ON p.id_patient = t.id_patient\n    AND p.is_chronic = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM insurers AS sg\n        INNER JOIN invoices AS fac\n          ON fac.id_patient = p.id_patient\n          AND fac.amount <= (\n            SELECT AVG(fac2.amount)\n            FROM invoices AS fac2\n            WHERE fac2.paid = TRUE\n          )\n          AND fac.payment_method IN (\n            SELECT fac3.payment_method\n            FROM invoices AS fac3\n            WHERE fac3.paid = TRUE\n          )\n      WHERE\n        sg.id_insurer = p.id_insurer\n        AND sg.covers_surgery = TRUE\n        AND sg.coverage_percent > 50\n    )\n  INNER JOIN drugs AS med\n    ON med.id_drug = pr.id_drug\n    AND med.needs_prescription = TRUE\n    AND pr.duration_days = (\n      SELECT MIN(pr_min.duration_days)\n      FROM prescriptions AS pr_min\n      WHERE pr_min.id_drug = med.id_drug\n    )\n    AND pr.amount >= ALL (\n      SELECT pr_sub.amount\n      FROM prescriptions AS pr_sub\n      WHERE pr_sub.id_drug = med.id_drug\n    )\n  INNER JOIN (\n    SELECT med2.route AS medication_route, AVG(med2.price) AS average_price\n    FROM drugs AS med2\n    WHERE med2.needs_prescription = TRUE\n      AND med2.price >= {{ 1..10 | Minimum price }}\n\n    GROUP BY med2.route\n\n    UNION ALL\n\n    SELECT 'NO_ROUTE' AS medication_route, 0 AS average_price\n  ) AS routes\n    ON routes.medication_route = med.route\n    AND routes.average_price >= (\n      SELECT MIN(med3.price)\n      FROM drugs AS med3\n      WHERE med3.needs_prescription = TRUE\n    )\nWHERE\n  p.email LIKE {{ SELECT '%.com' | Email domain }} ESCAPE '!'\n  AND pr.frequency_hours NOT IN (0)\nGROUP BY\n  p.id_patient,\n  p.name,\n  p.last_name\nHAVING\n  COUNT(pr.id_prescription) >= 1\n  AND SUM(pr.amount * med.price) > 0\nORDER BY\n  gross_cost DESC NULLS LAST,\n  id_patient ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_patient",
+          "clean_patient",
+          "medication_summary",
+          "treatment_segment",
+          "prescription_count",
+          "gross_cost"
+        ],
+        "rows": [
+          [
+            15,
+            "PILAR IGLESIAS NAVARRO",
+            "Warfarin",
+            "STANDARD",
+            1,
+            18.6
+          ]
+        ]
+      },
+      "folder": "O · Macroqueries",
+      "color": "#d3ecf3"
+    },
+    {
+      "name": "O02 · Macroquery for interventions and doctors",
+      "description": "Analytical intervention query grouped by doctor: nested subqueries in the ON clauses (EXISTS with AVG, IN and MIN), a derived specialty table with UNION ALL, GROUP_CONCAT of patients, SUM and a CASE with a range parameter, risk filters and LIKE with a SELECT parameter, GROUP BY, HAVING, ORDER BY and LIMIT/OFFSET.",
+      "keywords": [
+        "health",
+        "macroquery",
+        "macroquery",
+        "subqueries",
+        "join",
+        "group-concat",
+        "parameters",
+        "case"
+      ],
+      "sql": "/* Analytical macroquery for interventions and doctors with nested subqueries */\nSELECT\n  DISTINCT m.id_doctor AS id_doctor,\n  UPPER(TRIM(m.name || ' ' || m.last_name)) AS clean_doctor,\n  COALESCE(GROUP_CONCAT(DISTINCT SUBSTR(p.name, 1, 10) ORDER BY p.name ASC SEPARATOR ' | '), 'NO_PATIENT') AS patient_summary,\n  CASE\n    WHEN SUM(ix.cost) >= {{ 1000..1800 | Cost threshold }} THEN 'HIGH_COST'\n    WHEN SUM(ix.cost) > 0 THEN 'STANDARD'\n    ELSE 'ZERO'\n  END AS intervention_segment,\n  COUNT(ix.id_surgery) AS intervention_count,\n  SUM(ix.cost) AS gross_cost\nFROM\n  surgeries AS ix\n  INNER JOIN doctors AS m\n    ON m.id_doctor = ix.id_doctor\n    AND m.is_researcher = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM specialties AS esp\n        INNER JOIN services AS sv\n          ON sv.id_specialty = esp.id_specialty\n          AND sv.is_outpatient = FALSE\n          AND sv.bed_capacity <= (\n            SELECT AVG(sv2.bed_capacity)\n            FROM services AS sv2\n            WHERE sv2.is_outpatient = FALSE\n          )\n          AND sv.id_hospital IN (\n            SELECT h.id_hospital\n            FROM hospitals AS h\n            WHERE h.num_beds > (\n              SELECT AVG(h2.num_beds)\n              FROM hospitals AS h2\n            )\n          )\n      WHERE\n        esp.id_specialty = m.id_specialty\n        AND esp.residency_years >= (\n          SELECT MIN(esp2.residency_years)\n          FROM specialties AS esp2\n        )\n    )\n  INNER JOIN patients AS p\n    ON p.id_patient = ix.id_patient\n    AND p.is_chronic = TRUE\n    AND EXISTS (\n      SELECT 1\n      FROM admissions AS ing\n        INNER JOIN rooms AS hab\n          ON hab.id_room = ing.id_room\n          AND hab.occupied = TRUE\n          AND hab.num_beds > 0\n          AND hab.id_hospital IN (\n            SELECT h3.id_hospital\n            FROM hospitals AS h3\n            WHERE h3.is_university = TRUE\n              AND h3.num_beds >= (\n                SELECT AVG(h4.num_beds)\n                FROM hospitals AS h4\n                WHERE h4.is_university = TRUE\n              )\n          )\n      WHERE\n        ing.id_admission = ix.id_admission\n        AND ing.is_emergency = TRUE\n    )\n  INNER JOIN (\n    SELECT e5.id_specialty AS extra_specialty_id, e5.area AS extra_area\n    FROM specialties AS e5\n    WHERE e5.needs_icu = TRUE\n      AND e5.residency_years >= {{ 1..5 | Minimum years }}\n\n    UNION ALL\n\n    SELECT 0 AS extra_specialty_id, 'NO_AREA' AS extra_area\n  ) AS specialty_areas\n    ON specialty_areas.extra_specialty_id = m.id_specialty\n    AND specialty_areas.extra_specialty_id >= (\n      SELECT MIN(e6.id_specialty)\n      FROM specialties AS e6\n      WHERE e6.needs_icu = TRUE\n    )\nWHERE\n  ix.risk NOT IN ('low')\n  AND p.email LIKE {{ SELECT '%.com' | Email domain }} ESCAPE '!'\nGROUP BY\n  m.id_doctor,\n  m.name,\n  m.last_name\nHAVING\n  COUNT(ix.id_surgery) >= 1\n  AND SUM(ix.cost) > 0\nORDER BY\n  gross_cost DESC NULLS LAST,\n  id_doctor ASC\nLIMIT 50 OFFSET 0;",
+      "assert": {
+        "columns": [
+          "id_doctor",
+          "clean_doctor",
+          "patient_summary",
+          "intervention_segment",
+          "intervention_count",
+          "gross_cost"
+        ],
+        "rows": [
+          [
+            23,
+            "ÁNGEL CASTRO RAMÍREZ",
+            "Elena",
+            "HIGH_COST",
+            1,
+            6104
+          ]
+        ]
+      },
+      "folder": "O · Macroqueries",
+      "color": "#d3ecf3"
     }
   ],
   "scripts": [

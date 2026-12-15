@@ -1,8 +1,8 @@
-# Pruebas SQL · Gestión empresarial (23 tablas, 505 consultas, 47 scripts)
+# Pruebas SQL · Gestión empresarial (23 tablas, 570 consultas, 47 scripts)
 
 Documento generado a partir de `pruebas-sql-empresa-es.json`.
 
-**Contenido:** 23 tablas · 505 consultas · 47 scripts.
+**Contenido:** 23 tablas · 570 consultas · 47 scripts.
 
 > Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de markilandia para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
 
@@ -6400,6 +6400,778 @@ SELECT (SELECT COUNT(*) FROM productos) AS productos, (SELECT MAX(precio_unitari
 ```
 
 {{query:N20 · Subconsulta agregada escalar}}
+
+### N · Casos límite de la EBNF
+
+#### N21 · Comentarios de bloque y de línea entre tokens
+
+Un comentario de bloque abre la consulta y uno de línea corta la lista de columnas; el motor debe ignorar ambos y devolver las dos primeras filas por identificador.
+
+Palabras clave: `empresa`, `ebnf`, `lexico`, `comentarios`
+
+```sql
+/* cabecera */ SELECT t.id_cliente AS id, t.nombre AS nombre -- fin de línea
+FROM clientes AS t ORDER BY t.id_cliente LIMIT 2
+```
+
+{{query:N21 · Comentarios de bloque y de línea entre tokens}}
+
+#### N22 · Comentario de bloque sin anidamiento
+
+Los comentarios de bloque no se anidan: el primer */ cierra el comentario y los dos números quedan como expresiones.
+
+Palabras clave: `empresa`, `ebnf`, `lexico`, `comentarios`
+
+```sql
+SELECT /* a /* b */ 1 AS uno, 2 AS dos
+```
+
+{{query:N22 · Comentario de bloque sin anidamiento}}
+
+#### N23 · Comillas dobladas y texto vacío
+
+Comillas dobladas dentro de textos con comilla simple y doble, y un texto vacío; las comillas se escapan duplicándolas.
+
+Palabras clave: `empresa`, `ebnf`, `lexico`, `textos`
+
+```sql
+SELECT 'a''b' AS simple, "c""d" AS doble, '' AS vacia
+```
+
+{{query:N23 · Comillas dobladas y texto vacío}}
+
+#### N24 · Identificadores entre corchetes con espacio y palabra reservada
+
+Un alias de tabla y un alias de columna entre corchetes, uno de ellos palabra reservada, y una columna cualificada con corchetes.
+
+Palabras clave: `empresa`, `ebnf`, `lexico`, `corchetes`, `alias`
+
+```sql
+SELECT [select].[nombre] AS [dos palabras] FROM clientes AS [select] ORDER BY [select].[id_cliente] LIMIT 1
+```
+
+{{query:N24 · Identificadores entre corchetes con espacio y palabra reservada}}
+
+#### N25 · Formas léxicas de los números
+
+Parte decimal sin entero, punto final y ceros a la izquierda: las tres formas que acepta el analizador léxico.
+
+Palabras clave: `empresa`, `ebnf`, `lexico`, `numeros`
+
+```sql
+SELECT .5 AS medio, 1. AS uno_con_punto, 0002 AS con_ceros
+```
+
+{{query:N25 · Formas léxicas de los números}}
+
+#### N26 · Signos unarios encadenados
+
+Dos signos unarios seguidos sobre una columna numérica; el último se aplica primero y el primero decide el signo final.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `unario`
+
+```sql
+SELECT - -limite_credito AS doble_menos, + +limite_credito AS doble_mas FROM clientes ORDER BY id_cliente LIMIT 1
+```
+
+{{query:N26 · Signos unarios encadenados}}
+
+#### N27 · Operadores de comparación alternativos
+
+Los operadores == y != se leen como = y <>; se prueban además <= y >= sobre literales.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `comparacion`
+
+```sql
+SELECT (1 == 1) AS igual_doble, (1 != 2) AS distinto, (2 <> 2) AS distinto_angulo, (3 <= 3) AS menor_igual, (1 >= 2) AS mayor_igual
+```
+
+{{query:N27 · Operadores de comparación alternativos}}
+
+#### N28 · Concatenación, prioridad aritmética y módulo
+
+Concatenación de texto y número, paréntesis que fuerzan la precedencia, módulo y concatenación con NULL.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `concatenacion`, `aritmetica`
+
+```sql
+SELECT 'a' || 1 AS texto_y_numero, (1 + 2) * 3 AS prioridad, 7 % 4 AS resto, NULL || 'x' AS concat_nulo
+```
+
+{{query:N28 · Concatenación, prioridad aritmética y módulo}}
+
+#### N29 · Lógica de tres valores
+
+OR, AND y NOT combinados con NULL: los tres resultados que no son simplemente verdaderos.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `nulos`
+
+```sql
+SELECT (NULL OR TRUE) AS o_verdadero, (FALSE AND NULL) AS y_falso, NOT NULL AS no_nulo
+```
+
+{{query:N29 · Lógica de tres valores}}
+
+#### N30 · Punto y coma final seguido de comentario
+
+La consulta termina con punto y coma y luego un comentario de línea; nada más puede quedar después.
+
+Palabras clave: `empresa`, `ebnf`, `lexico`, `punto-y-coma`
+
+```sql
+SELECT id_cliente AS id FROM clientes ORDER BY id_cliente LIMIT 1; -- comentario final
+```
+
+{{query:N30 · Punto y coma final seguido de comentario}}
+
+#### N31 · DISTINCT sin FROM
+
+Una consulta DISTINCT sin FROM trabaja sobre una sola fila y no necesita tablas.
+
+Palabras clave: `empresa`, `ebnf`, `select`, `distinct`, `sin-from`
+
+```sql
+SELECT DISTINCT 1 AS uno, 'x' AS letra
+```
+
+{{query:N31 · DISTINCT sin FROM}}
+
+#### N32 · Funciones escalares sin FROM
+
+Llamadas a funciones escalares y a IF en una consulta sin FROM, todas con literales.
+
+Palabras clave: `empresa`, `ebnf`, `funciones`, `sin-from`
+
+```sql
+SELECT ABS(-3) AS absoluto, UPPER('hola') AS mayusculas, SUBSTR('abcdef', 2, 2) AS trozo, IF(1 = 1, 'si', 'no') AS condicional
+```
+
+{{query:N32 · Funciones escalares sin FROM}}
+
+#### N33 · Subconsulta escalar con SELECT y con VALUES
+
+Dos subconsultas escalares en la proyección: una cuenta filas y otra es una consulta VALUES.
+
+Palabras clave: `empresa`, `ebnf`, `subconsultas`, `values`
+
+```sql
+SELECT (SELECT COUNT(*) FROM clientes) AS total, (VALUES (2 + 3)) AS cinco
+```
+
+{{query:N33 · Subconsulta escalar con SELECT y con VALUES}}
+
+#### N34 · Estrella calificada con alias de tabla
+
+La estrella del alias de tabla se expande a todas las columnas de la fuente y se ordena por el identificador.
+
+Palabras clave: `empresa`, `ebnf`, `select`, `estrella`, `alias`
+
+```sql
+SELECT t.* FROM clientes AS t ORDER BY t.id_cliente LIMIT 1
+```
+
+{{query:N34 · Estrella calificada con alias de tabla}}
+
+#### N35 · Tabla derivada VALUES con alias de columnas
+
+Una tabla derivada VALUES declara dos nombres de columna y se ordena por la segunda.
+
+Palabras clave: `empresa`, `ebnf`, `values`, `tabla-derivada`
+
+```sql
+SELECT v.letra AS letra, v.numero AS numero FROM (VALUES ('b', 2), ('a', 1)) AS v (letra, numero) ORDER BY v.numero
+```
+
+{{query:N35 · Tabla derivada VALUES con alias de columnas}}
+
+#### N36 · Consulta VALUES con ORDER BY y LIMIT
+
+La consulta VALUES usa el nombre implícito column1 para ordenar y recortar el resultado.
+
+Palabras clave: `empresa`, `ebnf`, `values`, `order-by`, `limit`
+
+```sql
+VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2
+```
+
+{{query:N36 · Consulta VALUES con ORDER BY y LIMIT}}
+
+#### N37 · Subconsulta derivada con alias
+
+Una subconsulta en el FROM con su alias obligatorio se lee como tabla y expone la columna n.
+
+Palabras clave: `empresa`, `ebnf`, `subconsultas`, `tabla-derivada`
+
+```sql
+SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM clientes) AS t
+```
+
+{{query:N37 · Subconsulta derivada con alias}}
+
+#### N38 · Alias de proyección usado en WHERE
+
+WHERE filtra por el alias miles definido en el SELECT; es la extensión del dialecto para alias de salida.
+
+Palabras clave: `empresa`, `ebnf`, `alias`, `where`
+
+```sql
+SELECT limite_credito / 1000 AS miles, id_cliente AS id FROM clientes WHERE miles >= 1 ORDER BY id LIMIT 2
+```
+
+{{query:N38 · Alias de proyección usado en WHERE}}
+
+#### N39 · HAVING sin GROUP BY
+
+HAVING sin GROUP BY filtra el único grupo global que forman todas las filas.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `having`
+
+```sql
+SELECT COUNT(*) AS filas FROM clientes HAVING COUNT(*) > 0
+```
+
+{{query:N39 · HAVING sin GROUP BY}}
+
+#### N40 · GROUP BY con una expresión
+
+El GROUP BY repite la expresión del SELECT y agrupa por la primera letra de la categoría.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `group-by`
+
+```sql
+SELECT SUBSTR(segmento, 1, 1) AS inicial, COUNT(*) AS filas FROM clientes GROUP BY SUBSTR(segmento, 1, 1) ORDER BY inicial
+```
+
+{{query:N40 · GROUP BY con una expresión}}
+
+#### N41 · ORDER BY con DESC y NULLS LAST
+
+Los nulos deben ir al final aunque la dirección sea descendente, y el identificador desempata.
+
+Palabras clave: `empresa`, `ebnf`, `order-by`, `nulls`
+
+```sql
+SELECT telefono AS valor, id_cliente AS id FROM clientes ORDER BY telefono DESC NULLS LAST, id_cliente
+```
+
+{{query:N41 · ORDER BY con DESC y NULLS LAST}}
+
+#### N42 · ORDER BY por posición y por alias
+
+La primera clave ordena por la posición 2 del resultado y la segunda por el alias etiqueta.
+
+Palabras clave: `empresa`, `ebnf`, `order-by`, `alias`
+
+```sql
+SELECT nombre AS etiqueta, limite_credito AS numero FROM clientes ORDER BY 2 DESC, etiqueta ASC LIMIT 3
+```
+
+{{query:N42 · ORDER BY por posición y por alias}}
+
+#### N43 · Límite cero
+
+Un LIMIT 0 no devuelve filas aunque la consulta sea válida.
+
+Palabras clave: `empresa`, `ebnf`, `limit`
+
+```sql
+SELECT id_cliente AS id FROM clientes ORDER BY id_cliente LIMIT 0
+```
+
+{{query:N43 · Límite cero}}
+
+#### N44 · NOT BETWEEN, NOT LIKE y ESCAPE
+
+Se prueba el BETWEEN negado, el LIKE negado y el carácter de escape con guion bajo literal frente al comodín.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `between`, `like`
+
+```sql
+SELECT (5 NOT BETWEEN 1 AND 3) AS fuera_rango, ('abc' NOT LIKE 'a%') AS no_empieza, ('a_c' LIKE 'a!_c' ESCAPE '!') AS guion_literal, ('abc' LIKE 'a_c') AS comodin
+```
+
+{{query:N44 · NOT BETWEEN, NOT LIKE y ESCAPE}}
+
+#### N45 · IN y NOT IN con expresiones y NULL
+
+La lista de IN admite expresiones; un NULL dentro de la lista deja el resultado en NULL.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `in`
+
+```sql
+SELECT (2 IN (1, 1 + 1, 3)) AS dentro, (2 NOT IN (1, 3)) AS fuera, (NULL IN (1, 2)) AS nulo
+```
+
+{{query:N45 · IN y NOT IN con expresiones y NULL}}
+
+#### N46 · IN y NOT IN sobre una consulta VALUES
+
+El lado derecho de IN es una consulta VALUES entre paréntesis.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `in`, `values`
+
+```sql
+SELECT (9 IN (VALUES (1), (9))) AS dentro, (10 NOT IN (VALUES (1), (9))) AS fuera
+```
+
+{{query:N46 · IN y NOT IN sobre una consulta VALUES}}
+
+#### N47 · EXISTS y NOT EXISTS
+
+EXISTS en la proyección y NOT EXISTS en la misma consulta, con una subconsulta que encuentra o no filas.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `exists`
+
+```sql
+SELECT EXISTS (SELECT 1 FROM clientes WHERE id_cliente = 1) AS existe, NOT EXISTS (SELECT 1 FROM clientes WHERE id_cliente = -1) AS no_existe
+```
+
+{{query:N47 · EXISTS y NOT EXISTS}}
+
+#### N48 · ANY, SOME y ALL cuantificados
+
+Los tres cuantificadores se prueban con una consulta VALUES o SELECT y una comparación por igualdad.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `cuantificadores`
+
+```sql
+SELECT (2 = ANY (VALUES (1), (2))) AS any_igual, (2 = SOME (SELECT id_cliente FROM clientes WHERE id_cliente = 2)) AS some_igual, (2 = ALL (VALUES (2), (2))) AS all_igual
+```
+
+{{query:N48 · ANY, SOME y ALL cuantificados}}
+
+#### N49 · Comparaciones encadenadas y NOT
+
+La comparación encadenada se evalúa de izquierda a derecha y NOT se aplica a la comparación entre paréntesis.
+
+Palabras clave: `empresa`, `ebnf`, `expresiones`, `comparacion`, `not`
+
+```sql
+SELECT (1 < 2) AS menor, (1 = 1 = TRUE) AS cadena_verdadera, NOT (1 = 2) AS negado
+```
+
+{{query:N49 · Comparaciones encadenadas y NOT}}
+
+#### N50 · CASE buscado con CASE anidado
+
+Un CASE buscado contiene otro CASE en la rama THEN y comprueba un booleano de la tabla.
+
+Palabras clave: `empresa`, `ebnf`, `case`, `anidamiento`
+
+```sql
+SELECT CASE WHEN limite_credito > 0 THEN CASE WHEN es_activo THEN 'activo' ELSE 'inactivo' END ELSE 'no positivo' END AS clase FROM clientes ORDER BY id_cliente LIMIT 1
+```
+
+{{query:N50 · CASE buscado con CASE anidado}}
+
+#### N51 · CASE simple y rama ELSE con NULL
+
+La forma simple compara el valor con cada WHEN; la buscada devuelve NULL como tipo compatible.
+
+Palabras clave: `empresa`, `ebnf`, `case`
+
+```sql
+SELECT CASE 2 WHEN 1 THEN 'uno' WHEN 2 THEN 'dos' ELSE 'otro' END AS simple, CASE WHEN 1 = 1 THEN 'si' ELSE NULL END AS con_nulo
+```
+
+{{query:N51 · CASE simple y rama ELSE con NULL}}
+
+#### N52 · Funciones de nulos y condicional
+
+COALESCE y IFNULL eligen el primer valor no nulo; NULLIF devuelve NULL cuando coinciden; IF con condición nula elige ELSE.
+
+Palabras clave: `empresa`, `ebnf`, `funciones`, `nulos`
+
+```sql
+SELECT COALESCE(NULL, telefono, 'sin dato') AS valor, IFNULL(NULL, 0) AS cero, NULLIF(1, 1) AS iguales, IF(NULL, 'si', 'no') AS nulo_cond FROM clientes ORDER BY id_cliente LIMIT 1
+```
+
+{{query:N52 · Funciones de nulos y condicional}}
+
+#### N53 · GROUP_CONCAT con opciones en orden no canónico
+
+SEPARATOR se escribe antes que TOP y ORDER BY; las opciones pueden ir en cualquier orden dentro de la llamada.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT nombre SEPARATOR '|' TOP 2 ORDER BY nombre DESC) AS lista FROM clientes
+```
+
+{{query:N53 · GROUP_CONCAT con opciones en orden no canónico}}
+
+#### N54 · GROUP_CONCAT con el nombre entre corchetes
+
+El nombre GROUP_CONCAT se reconoce también entre corchetes, porque el analizador compara su valor sin distinguir mayúsculas.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `group-concat`, `corchetes`
+
+```sql
+SELECT [GROUP_CONCAT](nombre ORDER BY nombre ASC SEPARATOR '; ') AS lista FROM clientes
+```
+
+{{query:N54 · GROUP_CONCAT con el nombre entre corchetes}}
+
+#### N55 · Agregados con DISTINCT
+
+COUNT, SUM y AVG con DISTINCT dentro de la llamada; se prueban los tres agregados con el modificador.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT segmento) AS categorias, SUM(DISTINCT limite_credito) AS suma, AVG(DISTINCT limite_credito) AS media FROM clientes
+```
+
+{{query:N55 · Agregados con DISTINCT}}
+
+#### N56 · LEFT OUTER JOIN explícito
+
+La palabra OUTER opcional del LEFT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado izquierdo.
+
+Palabras clave: `empresa`, `ebnf`, `join`, `left`
+
+```sql
+SELECT t.id_cliente AS id, c.id_pedido_cliente AS hijo FROM clientes AS t LEFT OUTER JOIN pedidos_clientes AS c ON c.id_cliente = t.id_cliente ORDER BY t.id_cliente, c.id_pedido_cliente LIMIT 4
+```
+
+{{query:N56 · LEFT OUTER JOIN explícito}}
+
+#### N57 · RIGHT OUTER JOIN explícito
+
+La palabra OUTER opcional del RIGHT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado derecho.
+
+Palabras clave: `empresa`, `ebnf`, `join`, `right`
+
+```sql
+SELECT t.id_cliente AS id, c.id_pedido_cliente AS hijo FROM clientes AS t RIGHT OUTER JOIN pedidos_clientes AS c ON c.id_cliente = t.id_cliente ORDER BY c.id_pedido_cliente, t.id_cliente LIMIT 4
+```
+
+{{query:N57 · RIGHT OUTER JOIN explícito}}
+
+#### N58 · JOIN sin INNER
+
+JOIN sin la palabra INNER equivale a un INNER JOIN y ON sigue siendo obligatorio.
+
+Palabras clave: `empresa`, `ebnf`, `join`, `inner`
+
+```sql
+SELECT t.id_cliente AS id, c.id_pedido_cliente AS hijo FROM clientes AS t JOIN pedidos_clientes AS c ON c.id_cliente = t.id_cliente ORDER BY t.id_cliente, c.id_pedido_cliente LIMIT 3
+```
+
+{{query:N58 · JOIN sin INNER}}
+
+#### N59 · EXCEPT DISTINCT con ORDER BY
+
+EXCEPT con DISTINCT explícito elimina el valor 2 y ordena el resultado combinado por su primera columna.
+
+Palabras clave: `empresa`, `ebnf`, `conjuntos`, `except`
+
+```sql
+SELECT id_cliente AS n FROM clientes WHERE id_cliente IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1
+```
+
+{{query:N59 · EXCEPT DISTINCT con ORDER BY}}
+
+#### N60 · INTERSECT DISTINCT con ORDER BY
+
+INTERSECT con DISTINCT explícito deja los identificadores comunes y ordena la intersección.
+
+Palabras clave: `empresa`, `ebnf`, `conjuntos`, `intersect`
+
+```sql
+SELECT id_cliente AS n FROM clientes WHERE id_cliente <= 3 INTERSECT DISTINCT SELECT id_cliente FROM clientes WHERE id_cliente >= 2 ORDER BY 1
+```
+
+{{query:N60 · INTERSECT DISTINCT con ORDER BY}}
+
+#### N61 · UNION ALL entre VALUES y SELECT
+
+El operando izquierdo es una consulta VALUES, el derecho un SELECT y el ORDER BY final actúa sobre la unión.
+
+Palabras clave: `empresa`, `ebnf`, `conjuntos`, `union`, `values`
+
+```sql
+VALUES (10), (20) UNION ALL SELECT id_cliente FROM clientes WHERE id_cliente = 1 ORDER BY 1 DESC LIMIT 3
+```
+
+{{query:N61 · UNION ALL entre VALUES y SELECT}}
+
+#### N62 · Subconsulta escalar correlacionada
+
+La subconsulta cuenta los hijos de cada fila exterior usando el alias t desde dentro.
+
+Palabras clave: `empresa`, `ebnf`, `subconsultas`, `correlacion`
+
+```sql
+SELECT t.id_cliente AS id, (SELECT COUNT(*) FROM pedidos_clientes AS c WHERE c.id_cliente = t.id_cliente) AS hijos FROM clientes AS t ORDER BY t.id_cliente LIMIT 3
+```
+
+{{query:N62 · Subconsulta escalar correlacionada}}
+
+#### N63 · Nombre de tabla cualificando columnas
+
+Las columnas se cualifican con el nombre de la tabla en el SELECT y en el ORDER BY, sin usar alias.
+
+Palabras clave: `empresa`, `ebnf`, `select`, `cualificacion`
+
+```sql
+SELECT clientes.id_cliente AS id FROM clientes ORDER BY clientes.id_cliente LIMIT 1
+```
+
+{{query:N63 · Nombre de tabla cualificando columnas}}
+
+#### N64 · PIVOT con FILTER (WHERE) y totales
+
+Dos medidas condicionales con FILTER: una cuenta filas con número positivo y otra suma solo las filas con el booleano verdadero.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `filter`, `totales`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES COUNT(*) FILTER (WHERE limite_credito > 0) AS positivos, SUM(limite_credito) FILTER (WHERE es_activo) AS activos TOTALS ON ROWS GRAND ON COLUMNS GRAND
+```
+
+{{query:N64 · PIVOT con FILTER (WHERE) y totales}}
+
+#### N65 · PIVOT con agregado DISTINCT y FILTER
+
+Un agregado DISTINCT puede llevar FILTER; se cuentan los valores numéricos distintos no negativos.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `filter`, `distinct`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES COUNT(DISTINCT limite_credito) FILTER (WHERE limite_credito >= 0) AS distintos
+```
+
+{{query:N65 · PIVOT con agregado DISTINCT y FILTER}}
+
+#### N66 · TOTALS ALL con etiqueta, ONLY y COMPUTE
+
+ALL combina sus opciones: POSITION BEFORE, una etiqueta propia, ONLY sobre una medida y el cálculo desde el origen.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `totales`, `only`
+
+```sql
+PIVOT FROM clientes ROWS segmento, nombre COLUMNS es_activo VALUES COUNT(*) AS n, SUM(limite_credito) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE
+```
+
+{{query:N66 · TOTALS ALL con etiqueta, ONLY y COMPUTE}}
+
+#### N67 · Opciones de un total en orden libre
+
+Las opciones AS, ONLY y POSITION de un total se escriben en un orden distinto al habitual y deben leerse igual.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `totales`
+
+```sql
+PIVOT FROM clientes ROWS segmento, nombre COLUMNS es_activo VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total filas' ONLY n POSITION BEFORE
+```
+
+{{query:N67 · Opciones de un total en orden libre}}
+
+#### N68 · LIMIT sin RANKED BY usando el ORDER BY del eje
+
+Sin RANKED BY, el LIMIT aplica el ORDER BY del mismo eje y deja las dos primeras categorías.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `limit`, `order-by`
+
+```sql
+PIVOT FROM clientes ROWS segmento ORDER BY segmento DESC LIMIT 2 COLUMNS es_activo VALUES COUNT(*) AS n
+```
+
+{{query:N68 · LIMIT sin RANKED BY usando el ORDER BY del eje}}
+
+#### N69 · LIMIT con parámetro de rango
+
+El valor de LIMIT es un parámetro de rango; la prueba usa el primer valor por defecto.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `limit`, `parametros`
+
+```sql
+PIVOT FROM clientes ROWS segmento ORDER BY segmento LIMIT {{ 1..2 }} COLUMNS es_activo VALUES COUNT(*) AS n
+```
+
+{{query:N69 · LIMIT con parámetro de rango}}
+
+#### N70 · FILL con parámetro de rango
+
+El relleno de una medida admite un parámetro; la prueba usa el primer valor del rango.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `fill`, `parametros`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES AVG(limite_credito) AS media FILL {{ 0..1 }}
+```
+
+{{query:N70 · FILL con parámetro de rango}}
+
+#### N71 · FILL con número negativo decimal
+
+NO_DATA admite un número con signo negativo y parte decimal como valor de relleno.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES AVG(limite_credito) AS media DEFAULT FILL NO_DATA -0.5
+```
+
+{{query:N71 · FILL con número negativo decimal}}
+
+#### N72 · Relleno con los dos casos en orden inverso
+
+NULL_RESULT se escribe antes que NO_DATA; cada caso conserva su propio valor.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES AVG(limite_credito) AS media DEFAULT FILL NULL_RESULT 'nulo' NO_DATA 'vacio'
+```
+
+{{query:N72 · Relleno con los dos casos en orden inverso}}
+
+#### N73 · KEEP sobre el alias de una medida
+
+El predicado KEEP usa el alias n de la medida COUNT(*) para quedarse con las categorías con más de una fila.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `keep`, `alias`
+
+```sql
+PIVOT FROM clientes ROWS segmento KEEP n > 1 COLUMNS es_activo VALUES COUNT(*) AS n
+```
+
+{{query:N73 · KEEP sobre el alias de una medida}}
+
+#### N74 · Alias de PIVOT que chocan con palabras reservadas
+
+Los alias rows, values y limit se escriben entre corchetes porque dentro de PIVOT son palabras reservadas.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `alias`, `corchetes`
+
+```sql
+PIVOT FROM clientes ROWS segmento AS [rows] COLUMNS es_activo AS [values] VALUES COUNT(*) AS [limit]
+```
+
+{{query:N74 · Alias de PIVOT que chocan con palabras reservadas}}
+
+#### N75 · PIVOT desde una tabla derivada VALUES
+
+El origen del PIVOT es una tabla derivada VALUES con sus columnas nombradas entre paréntesis.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `values`, `tabla-derivada`
+
+```sql
+PIVOT FROM (VALUES ('a', 1), ('a', 2), ('b', 1)) AS v (letra, numero) ROWS letra COLUMNS numero VALUES COUNT(*) AS c
+```
+
+{{query:N75 · PIVOT desde una tabla derivada VALUES}}
+
+#### N76 · PIVOT con comentarios y punto y coma
+
+El PIVOT lleva comentarios antes y dentro del FROM y termina con punto y coma.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `comentarios`
+
+```sql
+-- origen con comentario
+PIVOT FROM clientes /* filtro */ ROWS segmento COLUMNS es_activo VALUES COUNT(*) AS n;
+```
+
+{{query:N76 · PIVOT con comentarios y punto y coma}}
+
+#### N77 · PIVOT con CONCAT anidado
+
+Una medida CONCAT contiene otra llamada CONCAT como argumento y compone el texto con COUNT(*).
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `concat`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES CONCAT('n=', CONCAT(COUNT(*))) AS frase
+```
+
+{{query:N77 · PIVOT con CONCAT anidado}}
+
+#### N78 · SHOW sin alias
+
+SHOW porcentaje sobre el total general en una medida sin alias explícito; el nombre lo deduce el motor.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `show`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL
+```
+
+{{query:N78 · SHOW sin alias}}
+
+#### N79 · PIVOT con etiqueta y ocultación de nulos
+
+Un eje etiqueta su miembro nulo con NULLS AS y el otro lo oculta con NULLS HIDE.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `nulls`
+
+```sql
+PIVOT FROM clientes ROWS segmento NULLS AS '(sin ciudad)' COLUMNS es_activo NULLS HIDE VALUES COUNT(*) AS n
+```
+
+{{query:N79 · PIVOT con etiqueta y ocultación de nulos}}
+
+#### N80 · PIVOT desde una subconsulta derivada
+
+El origen del PIVOT es una subconsulta con alias, filtro y dos columnas renombradas.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `subconsulta`
+
+```sql
+PIVOT FROM (SELECT segmento AS grupo, es_activo AS activo FROM clientes WHERE limite_credito > 0) AS t ROWS grupo COLUMNS activo VALUES COUNT(*) AS n
+```
+
+{{query:N80 · PIVOT desde una subconsulta derivada}}
+
+#### N81 · TOTALS ALL con COMPUTE FROM SOURCE
+
+TOTALS ALL sin más opciones recorre todos los niveles de los dos ejes y COMPUTE FROM SOURCE recalcula los totales desde el origen completo.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `totales`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE
+```
+
+{{query:N81 · TOTALS ALL con COMPUTE FROM SOURCE}}
+
+#### N82 · GROUP_CONCAT con dos claves de orden y NULLS LAST
+
+La llamada combina DISTINCT, TOP, dos claves de ORDER BY (una con NULLS LAST) y SEPARATOR; cada opción aparece una sola vez.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT nombre TOP 2 ORDER BY nombre DESC, segmento ASC NULLS LAST SEPARATOR ',') AS lista FROM clientes
+```
+
+{{query:N82 · GROUP_CONCAT con dos claves de orden y NULLS LAST}}
+
+#### N83 · PIVOT con FILTER dentro de una medida aritmética
+
+Una medida multiplica por dos un COUNT(*) condicionado con FILTER (WHERE expresión); la condición no puede quedar vacía.
+
+Palabras clave: `empresa`, `ebnf`, `pivot`, `filter`
+
+```sql
+PIVOT FROM clientes ROWS segmento COLUMNS es_activo VALUES COUNT(*) FILTER (WHERE limite_credito > 0) * 2 AS doble_positivos
+```
+
+{{query:N83 · PIVOT con FILTER dentro de una medida aritmética}}
+
+#### N84 · COUNT DISTINCT sobre una expresión CASE
+
+COUNT(DISTINCT expresión) admite una expresión CASE; cuenta las categorías de las filas con el booleano verdadero.
+
+Palabras clave: `empresa`, `ebnf`, `agregacion`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT CASE WHEN es_activo THEN segmento END) AS categorias_activas, COUNT(*) AS filas FROM clientes
+```
+
+{{query:N84 · COUNT DISTINCT sobre una expresión CASE}}
 
 ## Scripts
 

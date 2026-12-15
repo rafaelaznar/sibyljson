@@ -6188,6 +6188,43 @@ TOTALS ON ROWS GRAND;
       assert(error.message.includes("FROM"), "it explains that PIVOT starts with FROM: " + error.message);
     });
 
+    SelfTests.add("When_PivotTotalsWithoutSpecification_Expect_ParseError", () => {
+      let error = null;
+      try {
+        new PivotParser("PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES SUM(revenue) TOTALS").parse();
+      } catch (err) {
+        error = err;
+      }
+      assert(error instanceof SqlParseError, "an empty TOTALS is a parse error: " + error);
+      assert(error.message.includes("ALL"), "it asks for ALL or ON ROWS/COLUMNS: " + error.message);
+    });
+
+    SelfTests.add("When_PivotFilterWithoutExpression_Expect_ParseError", () => {
+      let error = null;
+      try {
+        new PivotParser("PIVOT FROM sales ROWS region COLUMNS fiscal_year VALUES COUNT(*) FILTER (WHERE) AS n").parse();
+      } catch (err) {
+        error = err;
+      }
+      assert(error instanceof SqlParseError, "FILTER (WHERE) without an expression is a parse error: " + error);
+    });
+
+    SelfTests.add("When_GroupConcatRepeatedOrderBy_Expect_ParseError", () => {
+      const outcome = SqlEngine.runSafe(
+        "SELECT GROUP_CONCAT(name ORDER BY name ASC ORDER BY name DESC) AS names FROM employees",
+        buildSqlTestProject(),
+      );
+      assert(!outcome.ok, "only one ORDER BY option is accepted inside GROUP_CONCAT");
+      assert(outcome.error instanceof SqlParseError, "it is a parse error: " + (outcome.error && outcome.error.name));
+    });
+
+    SelfTests.add("When_CountDistinctStar_Expect_ValidationError", () => {
+      const outcome = SqlEngine.runSafe("SELECT COUNT(DISTINCT *) AS total FROM employees", buildSqlTestProject());
+      assert(!outcome.ok, "DISTINCT cannot be combined with * in a SQL aggregate");
+      assert(outcome.error instanceof SqlValidationError, "it is a validation error: " + (outcome.error && outcome.error.name));
+      assert(outcome.error.message.includes("DISTINCT"), "the message names DISTINCT: " + outcome.error.message);
+    });
+
     SelfTests.add("When_PivotLimitWithoutOrder_Expect_ValidationError", () => {
       let error = null;
       try {

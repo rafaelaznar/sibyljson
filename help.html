@@ -1837,7 +1837,7 @@ string       = "'" { char | "''" } "'" | '"' { char | '""' } '"' ;
 parameter    = "{{" parameter_content "}}" ;
 parameter_content = parameter_source [ "|" label ] ;
 parameter_source  = signed_integer ".." signed_integer
-                  | select_query
+                  | select_query          (* must start with SELECT, not VALUES *)
                   | source_name ;
 source_name  = { any char except "|" and "}}" } ;   (* nombre del proyecto *)
 signed_integer = [ "-" ] integer ;
@@ -1848,7 +1848,7 @@ comment      = "--" { any char except newline } newline
 <li><code>letter</code>, <code>digit</code>, <code>char</code> y <code>newline</code> son los terminales habituales: letras Unicode, dígitos del 0 al 9, cualquier carácter y salto de línea.</li>
 <li>Una consulta es <b>una sola sentencia</b>: el <code>;</code> final es opcional y no puede repetirse.</li>
 <li>Las palabras de la regla <code>keyword</code> son <b>reservadas</b>: no valen como nombre sin corchetes (<code>[Order]</code> sí). <code>'texto'</code> y <code>"texto"</code> son ambos <b>texto</b>; para incluir la comilla, duplícala. En una expresión, los números no llevan exponente ni signo: el signo es un operador unario (los rangos de un parámetro sí admiten signo).</li>
-<li>Un <b>parámetro</b> <code>{{ … }}</code> puede ser un rango de enteros, un <code>SELECT</code> o el nombre de una tabla, consulta o script; la etiqueta tras <code>|</code> es opcional. Dentro de <code>IN</code>/<code>NOT IN</code> representa la lista completa. Se explica en «<a href="#es-parametros">Parámetros de consultas y scripts</a>»; el contenido termina en el primer <code>}}</code> y la etiqueta se separa en la primera <code>|</code> suelta (fuera de textos, corchetes y comentarios; <code>||</code> no cuenta), así que no puede contener <code>}}</code>.</li>
+<li>Un <b>parámetro</b> <code>{{ … }}</code> puede ser un rango de enteros, un <code>SELECT</code> o el nombre de una tabla, consulta o script; una fuente de consulta debe empezar por <code>SELECT</code> (una consulta que solo sea <code>VALUES</code> no vale como fuente). La etiqueta tras <code>|</code> es opcional. Dentro de <code>IN</code>/<code>NOT IN</code> representa la lista completa. Se explica en «<a href="#es-parametros">Parámetros de consultas y scripts</a>»; el contenido termina en el primer <code>}}</code> y la etiqueta se separa en la primera <code>|</code> suelta (fuera de textos, corchetes y comentarios; <code>||</code> no cuenta), así que no puede contener <code>}}</code>.</li>
 <li>Los <b>comentarios</b> y los espacios se descartan antes de analizar, también dentro de un <code>PIVOT</code>.</li>
 </ul>
 
@@ -1913,8 +1913,8 @@ in_tail        = "(" select_query ")"
                | parameter ;
 comp_op        = "=" | "==" | "!=" | "&lt;&gt;" | "&lt;" | "&lt;=" | "&gt;" | "&gt;=" ;
 additive       = multiplicative { ( "+" | "-" ) multiplicative } ;
-multiplicative = concat { ( "*" | "/" | "%" ) concat } ;
-concat         = unary { "||" unary } ;
+multiplicative = concat_expression { ( "*" | "/" | "%" ) concat_expression } ;
+concat_expression = unary { "||" unary } ;
 unary          = ( "+" | "-" ) unary | primary ;
 primary        = number | string | "NULL" | "TRUE" | "FALSE"
                | parameter
@@ -1948,7 +1948,7 @@ group_concat_order = expression [ "ASC" | "DESC" ]
 <li><code>IN</code> admite una lista de expresiones, una subconsulta o un parámetro; <code>EXISTS</code> y las subconsultas escalares van entre paréntesis. <code>ANY</code>/<code>SOME</code>/<code>ALL</code> solo valen detrás de un comparador y delante de una subconsulta.</li>
 <li><code>CASE</code> tiene dos formas: la buscada (<code>CASE WHEN condición THEN resultado … END</code>) y la simple (<code>CASE valor WHEN candidato THEN resultado … END</code>). <code>ELSE</code> es opcional; sin rama verdadera y sin <code>ELSE</code> el resultado es <code>null</code>. En la forma simple la comparación es <code>=</code>, así que <code>null</code> no coincide con nada. Las ramas se evalúan en orden y solo se ejecuta la elegida; todos los <code>THEN</code>/<code>ELSE</code> deben compartir un tipo común. <code>IF(cond, x, y)</code> equivale a <code>CASE WHEN cond THEN x ELSE y END</code>.</li>
 <li><code>GROUP_CONCAT</code> es un agregado con opciones propias: <code>GROUP_CONCAT([DISTINCT] expresión [TOP n] [ORDER BY expresión [ASC|DESC] [, …]] [SEPARATOR 'texto'])</code>. Las opciones se pueden escribir en cualquier orden; <code>TOP</code> y <code>SEPARATOR</code> no son palabras reservadas y solo se interpretan como opciones dentro de la llamada. El separador por defecto es <code>', '</code>, nunca se añade detrás del último valor y un grupo sin valores devuelve <code>null</code>.</li>
-<li>La gramática acepta cualquier <code>identifier(…)</code> como llamada; el validador solo admite las funciones de «Forma general y dialecto». Los agregados son <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> y <code>GROUP_CONCAT</code>, con <code>DISTINCT</code> dentro; <code>GROUP_CONCAT</code> tiene además su propia forma con <code>TOP</code>, <code>ORDER BY</code> y <code>SEPARATOR</code>. No se anidan agregados, no van en <code>WHERE</code>, <code>ON</code> ni <code>GROUP BY</code>, y <code>*</code> solo vale en <code>COUNT</code>.</li>
+<li>La gramática acepta cualquier <code>identifier(…)</code> como llamada; el validador solo admite las funciones de «Forma general y dialecto». Los agregados son <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> y <code>GROUP_CONCAT</code>, con <code>DISTINCT</code> dentro; <code>GROUP_CONCAT</code> tiene además su propia forma con <code>TOP</code>, <code>ORDER BY</code> y <code>SEPARATOR</code>. No se anidan agregados, no van en <code>WHERE</code>, <code>ON</code> ni <code>GROUP BY</code>, <code>*</code> solo vale en <code>COUNT</code> y <code>DISTINCT</code> no se combina con <code>*</code>.</li>
 <li><code>table.*</code> y <code>*</code> son expresiones de la gramática; el validador decide en qué sitios tienen sentido. Con <code>GROUP BY</code>, <code>*</code> solo vale si todas las columnas que expande están agrupadas. Un nombre cualificado es <code>tabla.columna</code> o <code>tabla.*</code>, con un solo punto.</li>
 </ul>
 
@@ -1979,9 +1979,9 @@ measure     = measure_expr [ "SHOW" show_mode ]
               [ "AS" identifier ] [ "FILL" fill_spec ] ;
 measure_expr = measure_term { ( "+" | "-" ) measure_term } ;
 measure_term = measure_factor { ( "*" | "/" ) measure_factor } ;
-measure_factor = aggregate | concat | number | string
+measure_factor = aggregate | measure_concat | number | string
                | "(" measure_expr ")" | "-" measure_factor ;
-concat        = "CONCAT" "(" measure_expr { "," measure_expr } ")" ;
+measure_concat = "CONCAT" "(" measure_expr { "," measure_expr } ")" ;
 aggregate   = ( "COUNT" "(" "*" ")"
               | agg_fn "(" [ "DISTINCT" ] expression ")" )
               [ "FILTER" "(" "WHERE" expression ")" ] ;
@@ -1992,20 +1992,19 @@ show_mode   = "PCT_OF_ROW_TOTAL" | "PCT_OF_COLUMN_TOTAL"
 
 totals_clause = "TOTALS" totals_spec
                 [ "COMPUTE" "FROM" ( "VISIBLE" | "SOURCE" ) ] ;
-totals_spec = "ALL" [ position_option ] [ only_option ]
+totals_spec = "ALL" total_options
             | totals_axis { totals_axis } ;
 totals_axis = "ON" ( "ROWS" | "COLUMNS" ) total_item { total_item } ;
-total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier )
-              [ position_option ] [ label_option ] [ only_option ] ;
+total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier ) total_options ;
+total_options = { position_option | label_option | only_option } ;
 position_option = "POSITION" ( "BEFORE" | "AFTER" ) ;
 label_option = "AS" string ;
 only_option  = "ONLY" identifier { "," identifier } ;
 
 fill_spec   = fill_value | fill_item { fill_item } ;
 fill_item   = ( "NO_DATA" | "NULL_RESULT" ) fill_value ;
-fill_value  = number | string | "NULL" | param_ref ;
-int_value   = integer | param_ref ;
-param_ref   = "{{" identifier "}}" ;</pre>
+fill_value  = [ "-" ] number | string | "NULL" | parameter ;
+int_value   = integer | parameter ;</pre>
 <p class="muted">La gramática completa, con el detalle léxico y las restricciones semánticas, está disponible como fichero EBNF en <code>src/sibyljson/sql.ebnf</code>.</p>
 <ul>
 <li>Una consulta es <b>PIVOT</b> cuando su primer token es <code>PIVOT</code>. <code>FROM</code> va primero y se escribe una sola vez; alimenta los dos ejes y las medidas. El origen termina en el primer <code>WHERE</code> o <code>ROWS</code> de nivel superior, así que una tabla llamada <code>values</code> se escribe como cualquier otra.</li>
@@ -3871,7 +3870,7 @@ string       = "'" { char | "''" } "'" | '"' { char | '""' } '"' ;
 parameter    = "{{" parameter_content "}}" ;
 parameter_content = parameter_source [ "|" label ] ;
 parameter_source  = signed_integer ".." signed_integer
-                  | select_query
+                  | select_query          (* must start with SELECT, not VALUES *)
                   | source_name ;
 source_name  = { any char except "|" and "}}" } ;   (* project name *)
 signed_integer = [ "-" ] integer ;
@@ -3882,7 +3881,7 @@ comment      = "--" { any char except newline } newline
 <li><code>letter</code>, <code>digit</code>, <code>char</code> and <code>newline</code> are the usual terminals: Unicode letters, digits 0–9, any character and a line break.</li>
 <li>A query is <b>one single statement</b>: the final <code>;</code> is optional and cannot be repeated.</li>
 <li>The words in the <code>keyword</code> rule are <b>reserved</b>: they cannot be used as names without brackets (<code>[Order]</code> works). <code>'text'</code> and <code>"text"</code> are both <b>text</b>; to include the quote, double it. In an expression, numbers have no exponent or sign: the sign is a unary operator (parameter ranges do allow a sign).</li>
-<li>A <b>parameter</b> <code>{{ … }}</code> may be an integer range, a <code>SELECT</code> or the name of a table, query or script; the label after <code>|</code> is optional. Inside <code>IN</code>/<code>NOT IN</code> it stands for the whole list. It is explained in “<a href="#en-parameters">Parameters of queries and scripts</a>”; its content ends at the first <code>}}</code> and the label is split at the first single <code>|</code> (outside strings, brackets and comments; <code>||</code> does not count), so it cannot contain <code>}}</code>.</li>
+<li>A <b>parameter</b> <code>{{ … }}</code> may be an integer range, a <code>SELECT</code> or the name of a table, query or script; a query source must start with <code>SELECT</code> (a <code>VALUES</code>-only query is not a valid source). The label after <code>|</code> is optional. Inside <code>IN</code>/<code>NOT IN</code> it stands for the whole list. It is explained in “<a href="#en-parameters">Parameters of queries and scripts</a>”; its content ends at the first <code>}}</code> and the label is split at the first single <code>|</code> (outside strings, brackets and comments; <code>||</code> does not count), so it cannot contain <code>}}</code>.</li>
 <li><b>Comments</b> and spaces are discarded before parsing, also inside a <code>PIVOT</code>.</li>
 </ul>
 
@@ -3947,8 +3946,8 @@ in_tail        = "(" select_query ")"
                | parameter ;
 comp_op        = "=" | "==" | "!=" | "&lt;&gt;" | "&lt;" | "&lt;=" | "&gt;" | "&gt;=" ;
 additive       = multiplicative { ( "+" | "-" ) multiplicative } ;
-multiplicative = concat { ( "*" | "/" | "%" ) concat } ;
-concat         = unary { "||" unary } ;
+multiplicative = concat_expression { ( "*" | "/" | "%" ) concat_expression } ;
+concat_expression = unary { "||" unary } ;
 unary          = ( "+" | "-" ) unary | primary ;
 primary        = number | string | "NULL" | "TRUE" | "FALSE"
                | parameter
@@ -3981,7 +3980,7 @@ group_concat_order = expression [ "ASC" | "DESC" ]
 <li><code>IS</code> only accepts <code>NULL</code> (<code>IS NULL</code>, <code>IS NOT NULL</code>). In <code>BETWEEN</code> both bounds are additive expressions; in <code>LIKE</code> the pattern is additive and <code>ESCAPE</code> requires a quoted string.</li>
 <li><code>IN</code> accepts a list of expressions, a subquery or a parameter; <code>EXISTS</code> and scalar subqueries go between brackets. <code>ANY</code>/<code>SOME</code>/<code>ALL</code> are only valid after a comparison operator and before a subquery.</li>
 <li><code>CASE</code> has two forms: searched (<code>CASE WHEN condition THEN result … END</code>) and simple (<code>CASE value WHEN candidate THEN result … END</code>). <code>ELSE</code> is optional; with no true branch and no <code>ELSE</code> the result is <code>null</code>. In the simple form the comparison is <code>=</code>, so <code>null</code> matches nothing. The branches are evaluated in order and only the chosen one runs; every <code>THEN</code>/<code>ELSE</code> must share a common type. <code>IF(cond, x, y)</code> is equivalent to <code>CASE WHEN cond THEN x ELSE y END</code>.</li>
-<li>The grammar accepts any <code>identifier(…)</code> as a call; the validator only supports the functions in “General shape and dialect”. The aggregates are <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> and <code>GROUP_CONCAT</code>, with <code>DISTINCT</code> inside; <code>GROUP_CONCAT</code> also has its own form with <code>TOP</code>, <code>ORDER BY</code> and <code>SEPARATOR</code>. Aggregates are not nested, do not go in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, and <code>*</code> is only valid in <code>COUNT</code>.</li>
+<li>The grammar accepts any <code>identifier(…)</code> as a call; the validator only supports the functions in “General shape and dialect”. The aggregates are <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>MIN</code>, <code>MAX</code> and <code>GROUP_CONCAT</code>, with <code>DISTINCT</code> inside; <code>GROUP_CONCAT</code> also has its own form with <code>TOP</code>, <code>ORDER BY</code> and <code>SEPARATOR</code>. Aggregates are not nested, do not go in <code>WHERE</code>, <code>ON</code> or <code>GROUP BY</code>, <code>*</code> is only valid in <code>COUNT</code>, and <code>DISTINCT</code> cannot be combined with <code>*</code>.</li>
 <li><code>table.*</code> and <code>*</code> are expressions of the grammar; the validator decides where they make sense. With <code>GROUP BY</code>, <code>*</code> is only valid when every column it expands is grouped. A qualified name is <code>table.column</code> or <code>table.*</code>, with a single dot.</li>
 </ul>
 
@@ -4012,9 +4011,9 @@ measure     = measure_expr [ "SHOW" show_mode ]
               [ "AS" identifier ] [ "FILL" fill_spec ] ;
 measure_expr = measure_term { ( "+" | "-" ) measure_term } ;
 measure_term = measure_factor { ( "*" | "/" ) measure_factor } ;
-measure_factor = aggregate | concat | number | string
+measure_factor = aggregate | measure_concat | number | string
                | "(" measure_expr ")" | "-" measure_factor ;
-concat        = "CONCAT" "(" measure_expr { "," measure_expr } ")" ;
+measure_concat = "CONCAT" "(" measure_expr { "," measure_expr } ")" ;
 aggregate   = ( "COUNT" "(" "*" ")"
               | agg_fn "(" [ "DISTINCT" ] expression ")" )
               [ "FILTER" "(" "WHERE" expression ")" ] ;
@@ -4025,20 +4024,19 @@ show_mode   = "PCT_OF_ROW_TOTAL" | "PCT_OF_COLUMN_TOTAL"
 
 totals_clause = "TOTALS" totals_spec
                 [ "COMPUTE" "FROM" ( "VISIBLE" | "SOURCE" ) ] ;
-totals_spec = "ALL" [ position_option ] [ only_option ]
+totals_spec = "ALL" total_options
             | totals_axis { totals_axis } ;
 totals_axis = "ON" ( "ROWS" | "COLUMNS" ) total_item { total_item } ;
-total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier )
-              [ position_option ] [ label_option ] [ only_option ] ;
+total_item  = ( "GRAND" | "SUBTOTAL" "BY" identifier ) total_options ;
+total_options = { position_option | label_option | only_option } ;
 position_option = "POSITION" ( "BEFORE" | "AFTER" ) ;
 label_option = "AS" string ;
 only_option  = "ONLY" identifier { "," identifier } ;
 
 fill_spec   = fill_value | fill_item { fill_item } ;
 fill_item   = ( "NO_DATA" | "NULL_RESULT" ) fill_value ;
-fill_value  = number | string | "NULL" | param_ref ;
-int_value   = integer | param_ref ;
-param_ref   = "{{" identifier "}}" ;</pre>
+fill_value  = [ "-" ] number | string | "NULL" | parameter ;
+int_value   = integer | parameter ;</pre>
 <p class="muted">The complete grammar, with the lexical detail and the semantic constraints, is available as an EBNF file in <code>src/sibyljson/sql.ebnf</code>.</p>
 <ul>
 <li>A query is <b>PIVOT</b> when its first token is <code>PIVOT</code>. <code>FROM</code> comes first and is written once; it feeds both axes and the measures. The source ends at the first top-level <code>WHERE</code> or <code>ROWS</code>, so a table called <code>values</code> is written like any other.</li>

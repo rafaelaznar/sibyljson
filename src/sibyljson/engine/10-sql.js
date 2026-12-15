@@ -2141,6 +2141,7 @@
         const arg = this.parseExpression();
         let top = null;
         let orderBy = [];
+        let orderBySeen = false;
         let separator = null;
         while (true) {
           const token = this.peek();
@@ -2150,10 +2151,11 @@
             top = this.expectNumber("TOP");
             continue;
           }
-          if (token.type === "keyword" && token.value === "ORDER") {
+          if (token.type === "keyword" && token.value === "ORDER" && !orderBySeen) {
             this.next();
             this.expectKeyword("BY");
             orderBy = this.parseOrderList();
+            orderBySeen = true;
             continue;
           }
           if (word === "SEPARATOR" && separator === null) {
@@ -3998,6 +4000,11 @@
             { hint: I18n.t("sqlValidator.asteriskOnlyInCountHint", { functionName: name }) },
           );
         }
+        if (isStar && node.distinct) {
+          throw new SqlValidationError(I18n.t("sqlValidator.distinctStar"), {
+            hint: I18n.t("sqlValidator.distinctStarHint"),
+          });
+        }
         node.func = name;
         node.isAggregate = Boolean(aggregate);
         if (!isStar) {
@@ -5805,4 +5812,3 @@
         }
       },
     };
-

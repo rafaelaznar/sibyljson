@@ -1,8 +1,8 @@
-# SQL tests · Enterprise management (23 tables, 505 queries, 47 scripts)
+# SQL tests · Enterprise management (23 tables, 570 queries, 47 scripts)
 
 Document generated from `tests-sql-enterprise-en.json`.
 
-**Contents:** 23 tables · 505 queries · 47 scripts.
+**Contents:** 23 tables · 570 queries · 47 scripts.
 
 > Load `tests-sql-enterprise-en.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -6400,6 +6400,778 @@ SELECT (SELECT COUNT(*) FROM products) AS products, (SELECT MAX(unit_price) FROM
 ```
 
 {{query:N20 · Scalar aggregate subquery}}
+
+### N · EBNF limit cases
+
+#### N21 · Block and line comments between tokens
+
+A block comment opens the query and a line comment cuts the column list; the engine must ignore both and return the first two rows by identifier.
+
+Keywords: `enterprise`, `ebnf`, `lexicon`, `comments`
+
+```sql
+/* cabecera */ SELECT t.id_customer AS id, t.name AS name -- fin de línea
+FROM customers AS t ORDER BY t.id_customer LIMIT 2
+```
+
+{{query:N21 · Block and line comments between tokens}}
+
+#### N22 · Block comment without nesting
+
+Block comments do not nest: the first */ closes the comment and the two numbers remain as expressions.
+
+Keywords: `enterprise`, `ebnf`, `lexicon`, `comments`
+
+```sql
+SELECT /* a /* b */ 1 AS one, 2 AS two
+```
+
+{{query:N22 · Block comment without nesting}}
+
+#### N23 · Doubled quotes and empty string
+
+Doubled quotes inside single- and double-quoted strings, and an empty string; quotes are escaped by doubling them.
+
+Keywords: `enterprise`, `ebnf`, `lexicon`, `strings`
+
+```sql
+SELECT 'a''b' AS single_quoted, "c""d" AS double_quoted, '' AS empty_text
+```
+
+{{query:N23 · Doubled quotes and empty string}}
+
+#### N24 · Bracketed identifiers with a space and a reserved word
+
+A table alias and a column alias in brackets, one of them a reserved word, and a qualified column written in brackets.
+
+Keywords: `enterprise`, `ebnf`, `lexicon`, `brackets`, `alias`
+
+```sql
+SELECT [select].[name] AS [two words] FROM customers AS [select] ORDER BY [select].[id_customer] LIMIT 1
+```
+
+{{query:N24 · Bracketed identifiers with a space and a reserved word}}
+
+#### N25 · Lexical forms of numbers
+
+A decimal part without an integer, a trailing point and leading zeros: the three forms the lexer accepts.
+
+Keywords: `enterprise`, `ebnf`, `lexicon`, `numbers`
+
+```sql
+SELECT .5 AS half, 1. AS trailing_point, 0002 AS leading_zeros
+```
+
+{{query:N25 · Lexical forms of numbers}}
+
+#### N26 · Chained unary signs
+
+Two unary signs in a row over a numeric column; the last applies first and the first decides the final sign.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `unary`
+
+```sql
+SELECT - -credit_limit AS double_minus, + +credit_limit AS double_plus FROM customers ORDER BY id_customer LIMIT 1
+```
+
+{{query:N26 · Chained unary signs}}
+
+#### N27 · Alternative comparison operators
+
+The operators == and != are read as = and <>; <= and >= are also checked on literals.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `comparison`
+
+```sql
+SELECT (1 == 1) AS double_equals, (1 != 2) AS different, (2 <> 2) AS different_angle, (3 <= 3) AS less_equal, (1 >= 2) AS greater_equal
+```
+
+{{query:N27 · Alternative comparison operators}}
+
+#### N28 · Concatenation, arithmetic precedence and modulo
+
+Concatenation of text and number, parentheses forcing precedence, modulo and concatenation with NULL.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `concatenation`, `arithmetic`
+
+```sql
+SELECT 'a' || 1 AS text_and_number, (1 + 2) * 3 AS precedence, 7 % 4 AS remainder, NULL || 'x' AS concat_null
+```
+
+{{query:N28 · Concatenation, arithmetic precedence and modulo}}
+
+#### N29 · Three-valued logic
+
+OR, AND and NOT combined with NULL: the three results that are not simply true.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `nulls`
+
+```sql
+SELECT (NULL OR TRUE) AS or_true, (FALSE AND NULL) AS and_false, NOT NULL AS not_null
+```
+
+{{query:N29 · Three-valued logic}}
+
+#### N30 · Final semicolon followed by a comment
+
+The query ends with a semicolon and then a line comment; nothing else may follow.
+
+Keywords: `enterprise`, `ebnf`, `lexicon`, `semicolon`
+
+```sql
+SELECT id_customer AS id FROM customers ORDER BY id_customer LIMIT 1; -- comentario final
+```
+
+{{query:N30 · Final semicolon followed by a comment}}
+
+#### N31 · DISTINCT without FROM
+
+A DISTINCT query without FROM works over a single row and needs no tables.
+
+Keywords: `enterprise`, `ebnf`, `select`, `distinct`, `sin-from`
+
+```sql
+SELECT DISTINCT 1 AS one, 'x' AS letter
+```
+
+{{query:N31 · DISTINCT without FROM}}
+
+#### N32 · Scalar functions without FROM
+
+Calls to scalar functions and to IF in a query without FROM, all with literals.
+
+Keywords: `enterprise`, `ebnf`, `functions`, `sin-from`
+
+```sql
+SELECT ABS(-3) AS absolute, UPPER('hola') AS upper_text, SUBSTR('abcdef', 2, 2) AS slice, IF(1 = 1, 'yes', 'no') AS conditional
+```
+
+{{query:N32 · Scalar functions without FROM}}
+
+#### N33 · Scalar subquery with SELECT and with VALUES
+
+Two scalar subqueries in the projection: one counts rows and the other is a VALUES query.
+
+Keywords: `enterprise`, `ebnf`, `subqueries`, `values`
+
+```sql
+SELECT (SELECT COUNT(*) FROM customers) AS total, (VALUES (2 + 3)) AS five
+```
+
+{{query:N33 · Scalar subquery with SELECT and with VALUES}}
+
+#### N34 · Qualified star with a table alias
+
+The table alias star expands to every column of the source and is ordered by the identifier.
+
+Keywords: `enterprise`, `ebnf`, `select`, `star`, `alias`
+
+```sql
+SELECT t.* FROM customers AS t ORDER BY t.id_customer LIMIT 1
+```
+
+{{query:N34 · Qualified star with a table alias}}
+
+#### N35 · Derived VALUES table with column aliases
+
+A derived VALUES table declares two column names and is sorted by the second.
+
+Keywords: `enterprise`, `ebnf`, `values`, `derived-table`
+
+```sql
+SELECT v.letter AS letter, v.number AS number FROM (VALUES ('b', 2), ('a', 1)) AS v (letter, number) ORDER BY v.number
+```
+
+{{query:N35 · Derived VALUES table with column aliases}}
+
+#### N36 · VALUES query with ORDER BY and LIMIT
+
+The VALUES query uses the implicit name column1 to sort and cut the result.
+
+Keywords: `enterprise`, `ebnf`, `values`, `order-by`, `limit`
+
+```sql
+VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2
+```
+
+{{query:N36 · VALUES query with ORDER BY and LIMIT}}
+
+#### N37 · Derived subquery with alias
+
+A subquery in FROM with its mandatory alias is read as a table and exposes column n.
+
+Keywords: `enterprise`, `ebnf`, `subqueries`, `derived-table`
+
+```sql
+SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM customers) AS t
+```
+
+{{query:N37 · Derived subquery with alias}}
+
+#### N38 · Projection alias used in WHERE
+
+WHERE filters by the miles alias defined in SELECT; this is the dialect extension for output aliases.
+
+Keywords: `enterprise`, `ebnf`, `alias`, `where`
+
+```sql
+SELECT credit_limit / 1000 AS thousands, id_customer AS id FROM customers WHERE thousands >= 1 ORDER BY id LIMIT 2
+```
+
+{{query:N38 · Projection alias used in WHERE}}
+
+#### N39 · HAVING without GROUP BY
+
+HAVING without GROUP BY filters the single global group formed by all rows.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `having`
+
+```sql
+SELECT COUNT(*) AS rows_count FROM customers HAVING COUNT(*) > 0
+```
+
+{{query:N39 · HAVING without GROUP BY}}
+
+#### N40 · GROUP BY with an expression
+
+GROUP BY repeats the SELECT expression and groups by the first letter of the category.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `group-by`
+
+```sql
+SELECT SUBSTR(segment, 1, 1) AS initial, COUNT(*) AS rows_count FROM customers GROUP BY SUBSTR(segment, 1, 1) ORDER BY initial
+```
+
+{{query:N40 · GROUP BY with an expression}}
+
+#### N41 · ORDER BY with DESC and NULLS LAST
+
+Nulls must go last even though the direction is descending, and the identifier breaks ties.
+
+Keywords: `enterprise`, `ebnf`, `order-by`, `nulls`
+
+```sql
+SELECT phone AS value, id_customer AS id FROM customers ORDER BY phone DESC NULLS LAST, id_customer
+```
+
+{{query:N41 · ORDER BY with DESC and NULLS LAST}}
+
+#### N42 · ORDER BY by position and by alias
+
+The first key sorts by position 2 of the result and the second by the etiqueta alias.
+
+Keywords: `enterprise`, `ebnf`, `order-by`, `alias`
+
+```sql
+SELECT name AS label, credit_limit AS number FROM customers ORDER BY 2 DESC, label ASC LIMIT 3
+```
+
+{{query:N42 · ORDER BY by position and by alias}}
+
+#### N43 · Limit zero
+
+A LIMIT 0 returns no rows even though the query is valid.
+
+Keywords: `enterprise`, `ebnf`, `limit`
+
+```sql
+SELECT id_customer AS id FROM customers ORDER BY id_customer LIMIT 0
+```
+
+{{query:N43 · Limit zero}}
+
+#### N44 · NOT BETWEEN, NOT LIKE and ESCAPE
+
+The negated BETWEEN, the negated LIKE and the escape character with a literal underscore versus the wildcard are tested.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `between`, `like`
+
+```sql
+SELECT (5 NOT BETWEEN 1 AND 3) AS out_of_range, ('abc' NOT LIKE 'a%') AS not_starts, ('a_c' LIKE 'a!_c' ESCAPE '!') AS literal_underscore, ('abc' LIKE 'a_c') AS wildcard
+```
+
+{{query:N44 · NOT BETWEEN, NOT LIKE and ESCAPE}}
+
+#### N45 · IN and NOT IN with expressions and NULL
+
+The IN list accepts expressions; a NULL inside the list leaves the result as NULL.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `in`
+
+```sql
+SELECT (2 IN (1, 1 + 1, 3)) AS inside, (2 NOT IN (1, 3)) AS outside, (NULL IN (1, 2)) AS null_value
+```
+
+{{query:N45 · IN and NOT IN with expressions and NULL}}
+
+#### N46 · IN and NOT IN over a VALUES query
+
+The right side of IN is a VALUES query in parentheses.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `in`, `values`
+
+```sql
+SELECT (9 IN (VALUES (1), (9))) AS inside, (10 NOT IN (VALUES (1), (9))) AS outside
+```
+
+{{query:N46 · IN and NOT IN over a VALUES query}}
+
+#### N47 · EXISTS and NOT EXISTS
+
+EXISTS in the projection and NOT EXISTS in the same query, with a subquery that finds rows or does not.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `exists`
+
+```sql
+SELECT EXISTS (SELECT 1 FROM customers WHERE id_customer = 1) AS exists_value, NOT EXISTS (SELECT 1 FROM customers WHERE id_customer = -1) AS does_not_exist
+```
+
+{{query:N47 · EXISTS and NOT EXISTS}}
+
+#### N48 · Quantified ANY, SOME and ALL
+
+The three quantifiers are tested with a VALUES or SELECT query and an equality comparison.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `quantifiers`
+
+```sql
+SELECT (2 = ANY (VALUES (1), (2))) AS any_match, (2 = SOME (SELECT id_customer FROM customers WHERE id_customer = 2)) AS some_match, (2 = ALL (VALUES (2), (2))) AS all_match
+```
+
+{{query:N48 · Quantified ANY, SOME and ALL}}
+
+#### N49 · Chained comparisons and NOT
+
+The chained comparison is evaluated left to right and NOT applies to the parenthesised comparison.
+
+Keywords: `enterprise`, `ebnf`, `expressions`, `comparison`, `not`
+
+```sql
+SELECT (1 < 2) AS less, (1 = 1 = TRUE) AS chained_true, NOT (1 = 2) AS negated
+```
+
+{{query:N49 · Chained comparisons and NOT}}
+
+#### N50 · Searched CASE with a nested CASE
+
+A searched CASE contains another CASE in the THEN branch and tests a boolean column.
+
+Keywords: `enterprise`, `ebnf`, `case`, `nesting`
+
+```sql
+SELECT CASE WHEN credit_limit > 0 THEN CASE WHEN is_active THEN 'active' ELSE 'inactive' END ELSE 'not positive' END AS result_class FROM customers ORDER BY id_customer LIMIT 1
+```
+
+{{query:N50 · Searched CASE with a nested CASE}}
+
+#### N51 · Simple CASE and an ELSE branch with NULL
+
+The simple form compares the value with each WHEN; the searched form returns NULL as a compatible type.
+
+Keywords: `enterprise`, `ebnf`, `case`
+
+```sql
+SELECT CASE 2 WHEN 1 THEN 'one' WHEN 2 THEN 'two' ELSE 'other' END AS single_quoted, CASE WHEN 1 = 1 THEN 'yes' ELSE NULL END AS with_null
+```
+
+{{query:N51 · Simple CASE and an ELSE branch with NULL}}
+
+#### N52 · Null-handling and conditional functions
+
+COALESCE and IFNULL choose the first non-null value; NULLIF returns NULL when they match; IF with a null condition chooses ELSE.
+
+Keywords: `enterprise`, `ebnf`, `functions`, `nulls`
+
+```sql
+SELECT COALESCE(NULL, phone, 'no data') AS value, IFNULL(NULL, 0) AS zero, NULLIF(1, 1) AS equal_values, IF(NULL, 'yes', 'no') AS null_condition FROM customers ORDER BY id_customer LIMIT 1
+```
+
+{{query:N52 · Null-handling and conditional functions}}
+
+#### N53 · GROUP_CONCAT with options in non-canonical order
+
+SEPARATOR is written before TOP and ORDER BY; the options may appear in any order inside the call.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT name SEPARATOR '|' TOP 2 ORDER BY name DESC) AS list_text FROM customers
+```
+
+{{query:N53 · GROUP_CONCAT with options in non-canonical order}}
+
+#### N54 · GROUP_CONCAT with its name in brackets
+
+The name GROUP_CONCAT is also recognised in brackets, because the parser compares its value case-insensitively.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `group-concat`, `brackets`
+
+```sql
+SELECT [GROUP_CONCAT](name ORDER BY name ASC SEPARATOR '; ') AS list_text FROM customers
+```
+
+{{query:N54 · GROUP_CONCAT with its name in brackets}}
+
+#### N55 · Aggregates with DISTINCT
+
+COUNT, SUM and AVG with DISTINCT inside the call; the three aggregates are tested with the modifier.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT segment) AS categories, SUM(DISTINCT credit_limit) AS sum_values, AVG(DISTINCT credit_limit) AS average FROM customers
+```
+
+{{query:N55 · Aggregates with DISTINCT}}
+
+#### N56 · Explicit LEFT OUTER JOIN
+
+The optional OUTER word of LEFT JOIN is written explicitly and unmatched rows keep their left side.
+
+Keywords: `enterprise`, `ebnf`, `join`, `left`
+
+```sql
+SELECT t.id_customer AS id, c.id_customer_order AS child FROM customers AS t LEFT OUTER JOIN customer_orders AS c ON c.id_customer = t.id_customer ORDER BY t.id_customer, c.id_customer_order LIMIT 4
+```
+
+{{query:N56 · Explicit LEFT OUTER JOIN}}
+
+#### N57 · Explicit RIGHT OUTER JOIN
+
+The optional OUTER word of RIGHT JOIN is written explicitly and unmatched rows keep their right side.
+
+Keywords: `enterprise`, `ebnf`, `join`, `right`
+
+```sql
+SELECT t.id_customer AS id, c.id_customer_order AS child FROM customers AS t RIGHT OUTER JOIN customer_orders AS c ON c.id_customer = t.id_customer ORDER BY c.id_customer_order, t.id_customer LIMIT 4
+```
+
+{{query:N57 · Explicit RIGHT OUTER JOIN}}
+
+#### N58 · JOIN without INNER
+
+JOIN without the word INNER is equivalent to an INNER JOIN and ON is still mandatory.
+
+Keywords: `enterprise`, `ebnf`, `join`, `inner`
+
+```sql
+SELECT t.id_customer AS id, c.id_customer_order AS child FROM customers AS t JOIN customer_orders AS c ON c.id_customer = t.id_customer ORDER BY t.id_customer, c.id_customer_order LIMIT 3
+```
+
+{{query:N58 · JOIN without INNER}}
+
+#### N59 · EXCEPT DISTINCT with ORDER BY
+
+EXCEPT with explicit DISTINCT removes value 2 and sorts the combined result by its first column.
+
+Keywords: `enterprise`, `ebnf`, `set-operations`, `except`
+
+```sql
+SELECT id_customer AS n FROM customers WHERE id_customer IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1
+```
+
+{{query:N59 · EXCEPT DISTINCT with ORDER BY}}
+
+#### N60 · INTERSECT DISTINCT with ORDER BY
+
+INTERSECT with explicit DISTINCT keeps the common identifiers and sorts the intersection.
+
+Keywords: `enterprise`, `ebnf`, `set-operations`, `intersect`
+
+```sql
+SELECT id_customer AS n FROM customers WHERE id_customer <= 3 INTERSECT DISTINCT SELECT id_customer FROM customers WHERE id_customer >= 2 ORDER BY 1
+```
+
+{{query:N60 · INTERSECT DISTINCT with ORDER BY}}
+
+#### N61 · UNION ALL between VALUES and SELECT
+
+The left operand is a VALUES query, the right one a SELECT, and the final ORDER BY acts on the union.
+
+Keywords: `enterprise`, `ebnf`, `set-operations`, `union`, `values`
+
+```sql
+VALUES (10), (20) UNION ALL SELECT id_customer FROM customers WHERE id_customer = 1 ORDER BY 1 DESC LIMIT 3
+```
+
+{{query:N61 · UNION ALL between VALUES and SELECT}}
+
+#### N62 · Correlated scalar subquery
+
+The subquery counts the children of each outer row using alias t from inside.
+
+Keywords: `enterprise`, `ebnf`, `subqueries`, `correlation`
+
+```sql
+SELECT t.id_customer AS id, (SELECT COUNT(*) FROM customer_orders AS c WHERE c.id_customer = t.id_customer) AS children FROM customers AS t ORDER BY t.id_customer LIMIT 3
+```
+
+{{query:N62 · Correlated scalar subquery}}
+
+#### N63 · Table name qualifying columns
+
+Columns are qualified with the table name in SELECT and ORDER BY, without an alias.
+
+Keywords: `enterprise`, `ebnf`, `select`, `qualification`
+
+```sql
+SELECT customers.id_customer AS id FROM customers ORDER BY customers.id_customer LIMIT 1
+```
+
+{{query:N63 · Table name qualifying columns}}
+
+#### N64 · PIVOT with FILTER (WHERE) and totals
+
+Two conditional measures with FILTER: one counts rows with a positive number and the other sums only rows where the boolean is true.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `filter`, `totals`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) FILTER (WHERE credit_limit > 0) AS positive_rows, SUM(credit_limit) FILTER (WHERE is_active) AS active_total TOTALS ON ROWS GRAND ON COLUMNS GRAND
+```
+
+{{query:N64 · PIVOT with FILTER (WHERE) and totals}}
+
+#### N65 · PIVOT with a DISTINCT aggregate and FILTER
+
+A DISTINCT aggregate can carry FILTER; distinct non-negative numeric values are counted.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `filter`, `distinct`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(DISTINCT credit_limit) FILTER (WHERE credit_limit >= 0) AS distinct_values
+```
+
+{{query:N65 · PIVOT with a DISTINCT aggregate and FILTER}}
+
+#### N66 · TOTALS ALL with label, ONLY and COMPUTE
+
+ALL combines its options: POSITION BEFORE, its own label, ONLY on one measure and computation from the source.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `totals`, `only`
+
+```sql
+PIVOT FROM customers ROWS segment, name COLUMNS is_active VALUES COUNT(*) AS n, SUM(credit_limit) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE
+```
+
+{{query:N66 · TOTALS ALL with label, ONLY and COMPUTE}}
+
+#### N67 · Options of a total in free order
+
+The AS, ONLY and POSITION options of a total are written in an unusual order and must be read the same way.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `totals`
+
+```sql
+PIVOT FROM customers ROWS segment, name COLUMNS is_active VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total rows' ONLY n POSITION BEFORE
+```
+
+{{query:N67 · Options of a total in free order}}
+
+#### N68 · LIMIT without RANKED BY using the axis ORDER BY
+
+Without RANKED BY, LIMIT applies the same axis ORDER BY and leaves the first two categories.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `limit`, `order-by`
+
+```sql
+PIVOT FROM customers ROWS segment ORDER BY segment DESC LIMIT 2 COLUMNS is_active VALUES COUNT(*) AS n
+```
+
+{{query:N68 · LIMIT without RANKED BY using the axis ORDER BY}}
+
+#### N69 · LIMIT with a range parameter
+
+The LIMIT value is a range parameter; the test uses the first default value.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `limit`, `parameters`
+
+```sql
+PIVOT FROM customers ROWS segment ORDER BY segment LIMIT {{ 1..2 }} COLUMNS is_active VALUES COUNT(*) AS n
+```
+
+{{query:N69 · LIMIT with a range parameter}}
+
+#### N70 · FILL with a range parameter
+
+A measure fill accepts a parameter; the test uses the first value of the range.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `fill`, `parameters`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES AVG(credit_limit) AS average FILL {{ 0..1 }}
+```
+
+{{query:N70 · FILL with a range parameter}}
+
+#### N71 · FILL with a negative decimal number
+
+NO_DATA accepts a signed number with a decimal part as its fill value.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES AVG(credit_limit) AS average DEFAULT FILL NO_DATA -0.5
+```
+
+{{query:N71 · FILL with a negative decimal number}}
+
+#### N72 · Fill with both cases in reverse order
+
+NULL_RESULT is written before NO_DATA; each case keeps its own value.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES AVG(credit_limit) AS average DEFAULT FILL NULL_RESULT 'null' NO_DATA 'empty'
+```
+
+{{query:N72 · Fill with both cases in reverse order}}
+
+#### N73 · KEEP over a measure alias
+
+The KEEP predicate uses the n alias of the COUNT(*) measure to keep categories with more than one row.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `keep`, `alias`
+
+```sql
+PIVOT FROM customers ROWS segment KEEP n > 1 COLUMNS is_active VALUES COUNT(*) AS n
+```
+
+{{query:N73 · KEEP over a measure alias}}
+
+#### N74 · PIVOT aliases colliding with reserved words
+
+The rows, values and limit aliases are written in brackets because inside PIVOT they are reserved words.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `alias`, `brackets`
+
+```sql
+PIVOT FROM customers ROWS segment AS [rows] COLUMNS is_active AS [values] VALUES COUNT(*) AS [limit]
+```
+
+{{query:N74 · PIVOT aliases colliding with reserved words}}
+
+#### N75 · PIVOT from a derived VALUES table
+
+The PIVOT source is a derived VALUES table with its columns named in parentheses.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `values`, `derived-table`
+
+```sql
+PIVOT FROM (VALUES ('a', 1), ('a', 2), ('b', 1)) AS v (letter, number) ROWS letter COLUMNS number VALUES COUNT(*) AS c
+```
+
+{{query:N75 · PIVOT from a derived VALUES table}}
+
+#### N76 · PIVOT with comments and semicolon
+
+The PIVOT carries comments before and inside FROM and ends with a semicolon.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `comments`
+
+```sql
+-- origen con comentario
+PIVOT FROM customers /* filtro */ ROWS segment COLUMNS is_active VALUES COUNT(*) AS n;
+```
+
+{{query:N76 · PIVOT with comments and semicolon}}
+
+#### N77 · PIVOT with nested CONCAT
+
+A CONCAT measure contains another CONCAT call as an argument and composes the text with COUNT(*).
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `concat`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES CONCAT('n=', CONCAT(COUNT(*))) AS phrase
+```
+
+{{query:N77 · PIVOT with nested CONCAT}}
+
+#### N78 · SHOW without alias
+
+SHOW percentage of the grand total in a measure with no explicit alias; the engine derives its name.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `show`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL
+```
+
+{{query:N78 · SHOW without alias}}
+
+#### N79 · PIVOT with a null label and hiding
+
+One axis labels its null member with NULLS AS and the other hides it with NULLS HIDE.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `nulls`
+
+```sql
+PIVOT FROM customers ROWS segment NULLS AS '(no city)' COLUMNS is_active NULLS HIDE VALUES COUNT(*) AS n
+```
+
+{{query:N79 · PIVOT with a null label and hiding}}
+
+#### N80 · PIVOT from a derived subquery
+
+The PIVOT source is a subquery with an alias, a filter and two renamed columns.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `subquery`
+
+```sql
+PIVOT FROM (SELECT segment AS group_name, is_active AS active FROM customers WHERE credit_limit > 0) AS t ROWS group_name COLUMNS active VALUES COUNT(*) AS n
+```
+
+{{query:N80 · PIVOT from a derived subquery}}
+
+#### N81 · TOTALS ALL with COMPUTE FROM SOURCE
+
+TOTALS ALL with no other options walks every level of both axes and COMPUTE FROM SOURCE recomputes the totals from the whole source.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `totals`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE
+```
+
+{{query:N81 · TOTALS ALL with COMPUTE FROM SOURCE}}
+
+#### N82 · GROUP_CONCAT with two order keys and NULLS LAST
+
+The call combines DISTINCT, TOP, two ORDER BY keys (one with NULLS LAST) and SEPARATOR; each option appears only once.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC, segment ASC NULLS LAST SEPARATOR ',') AS list_text FROM customers
+```
+
+{{query:N82 · GROUP_CONCAT with two order keys and NULLS LAST}}
+
+#### N83 · PIVOT with FILTER inside an arithmetic measure
+
+A measure doubles a COUNT(*) conditioned with FILTER (WHERE expression); the condition cannot be empty.
+
+Keywords: `enterprise`, `ebnf`, `pivot`, `filter`
+
+```sql
+PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) FILTER (WHERE credit_limit > 0) * 2 AS double_positives
+```
+
+{{query:N83 · PIVOT with FILTER inside an arithmetic measure}}
+
+#### N84 · COUNT DISTINCT over a CASE expression
+
+COUNT(DISTINCT expression) accepts a CASE expression; it counts the categories of rows with the true boolean.
+
+Keywords: `enterprise`, `ebnf`, `aggregation`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT CASE WHEN is_active THEN segment END) AS active_categories, COUNT(*) AS rows_count FROM customers
+```
+
+{{query:N84 · COUNT DISTINCT over a CASE expression}}
 
 ## Scripts
 

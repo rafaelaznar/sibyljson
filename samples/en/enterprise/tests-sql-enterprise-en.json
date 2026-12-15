@@ -58561,6 +58561,3139 @@
           ]
         ]
       }
+    },
+    {
+      "name": "N21 · Block and line comments between tokens",
+      "description": "A block comment opens the query and a line comment cuts the column list; the engine must ignore both and return the first two rows by identifier.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "lexicon",
+        "comments"
+      ],
+      "sql": "/* cabecera */ SELECT t.id_customer AS id, t.name AS name -- fin de línea\nFROM customers AS t ORDER BY t.id_customer LIMIT 2",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "Alcampo Retail"
+          ],
+          [
+            2,
+            "Carrefour City"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N22 · Block comment without nesting",
+      "description": "Block comments do not nest: the first */ closes the comment and the two numbers remain as expressions.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "lexicon",
+        "comments"
+      ],
+      "sql": "SELECT /* a /* b */ 1 AS one, 2 AS two",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "one",
+          "two"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N23 · Doubled quotes and empty string",
+      "description": "Doubled quotes inside single- and double-quoted strings, and an empty string; quotes are escaped by doubling them.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "lexicon",
+        "strings"
+      ],
+      "sql": "SELECT 'a''b' AS single_quoted, \"c\"\"d\" AS double_quoted, '' AS empty_text",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "single_quoted",
+          "double_quoted",
+          "empty_text"
+        ],
+        "rows": [
+          [
+            "a'b",
+            "c\"d",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N24 · Bracketed identifiers with a space and a reserved word",
+      "description": "A table alias and a column alias in brackets, one of them a reserved word, and a qualified column written in brackets.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "lexicon",
+        "brackets",
+        "alias"
+      ],
+      "sql": "SELECT [select].[name] AS [two words] FROM customers AS [select] ORDER BY [select].[id_customer] LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "two words"
+        ],
+        "rows": [
+          [
+            "Alcampo Retail"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N25 · Lexical forms of numbers",
+      "description": "A decimal part without an integer, a trailing point and leading zeros: the three forms the lexer accepts.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "lexicon",
+        "numbers"
+      ],
+      "sql": "SELECT .5 AS half, 1. AS trailing_point, 0002 AS leading_zeros",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "half",
+          "trailing_point",
+          "leading_zeros"
+        ],
+        "rows": [
+          [
+            0.5,
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N26 · Chained unary signs",
+      "description": "Two unary signs in a row over a numeric column; the last applies first and the first decides the final sign.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "unary"
+      ],
+      "sql": "SELECT - -credit_limit AS double_minus, + +credit_limit AS double_plus FROM customers ORDER BY id_customer LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "double_minus",
+          "double_plus"
+        ],
+        "rows": [
+          [
+            3000,
+            3000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N27 · Alternative comparison operators",
+      "description": "The operators == and != are read as = and <>; <= and >= are also checked on literals.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "comparison"
+      ],
+      "sql": "SELECT (1 == 1) AS double_equals, (1 != 2) AS different, (2 <> 2) AS different_angle, (3 <= 3) AS less_equal, (1 >= 2) AS greater_equal",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "double_equals",
+          "different",
+          "different_angle",
+          "less_equal",
+          "greater_equal"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            false,
+            true,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N28 · Concatenation, arithmetic precedence and modulo",
+      "description": "Concatenation of text and number, parentheses forcing precedence, modulo and concatenation with NULL.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "concatenation",
+        "arithmetic"
+      ],
+      "sql": "SELECT 'a' || 1 AS text_and_number, (1 + 2) * 3 AS precedence, 7 % 4 AS remainder, NULL || 'x' AS concat_null",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "text_and_number",
+          "precedence",
+          "remainder",
+          "concat_null"
+        ],
+        "rows": [
+          [
+            "a1",
+            9,
+            3,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N29 · Three-valued logic",
+      "description": "OR, AND and NOT combined with NULL: the three results that are not simply true.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "nulls"
+      ],
+      "sql": "SELECT (NULL OR TRUE) AS or_true, (FALSE AND NULL) AS and_false, NOT NULL AS not_null",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "or_true",
+          "and_false",
+          "not_null"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N30 · Final semicolon followed by a comment",
+      "description": "The query ends with a semicolon and then a line comment; nothing else may follow.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "lexicon",
+        "semicolon"
+      ],
+      "sql": "SELECT id_customer AS id FROM customers ORDER BY id_customer LIMIT 1; -- comentario final",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N31 · DISTINCT without FROM",
+      "description": "A DISTINCT query without FROM works over a single row and needs no tables.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "select",
+        "distinct",
+        "sin-from"
+      ],
+      "sql": "SELECT DISTINCT 1 AS one, 'x' AS letter",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "one",
+          "letter"
+        ],
+        "rows": [
+          [
+            1,
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N32 · Scalar functions without FROM",
+      "description": "Calls to scalar functions and to IF in a query without FROM, all with literals.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "functions",
+        "sin-from"
+      ],
+      "sql": "SELECT ABS(-3) AS absolute, UPPER('hola') AS upper_text, SUBSTR('abcdef', 2, 2) AS slice, IF(1 = 1, 'yes', 'no') AS conditional",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "absolute",
+          "upper_text",
+          "slice",
+          "conditional"
+        ],
+        "rows": [
+          [
+            3,
+            "HOLA",
+            "bc",
+            "yes"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N33 · Scalar subquery with SELECT and with VALUES",
+      "description": "Two scalar subqueries in the projection: one counts rows and the other is a VALUES query.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "subqueries",
+        "values"
+      ],
+      "sql": "SELECT (SELECT COUNT(*) FROM customers) AS total, (VALUES (2 + 3)) AS five",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "total",
+          "five"
+        ],
+        "rows": [
+          [
+            42,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N34 · Qualified star with a table alias",
+      "description": "The table alias star expands to every column of the source and is ordered by the identifier.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "select",
+        "star",
+        "alias"
+      ],
+      "sql": "SELECT t.* FROM customers AS t ORDER BY t.id_customer LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id_customer",
+          "tax_id",
+          "name",
+          "contact_name",
+          "email",
+          "phone",
+          "address",
+          "id_city",
+          "segment",
+          "credit_limit",
+          "is_active",
+          "created_date"
+        ],
+        "rows": [
+          [
+            1,
+            "ESB20000000",
+            "Alcampo Retail",
+            "Lucía García",
+            null,
+            null,
+            "Avenida Comercio 20",
+            4,
+            "Retail",
+            3000,
+            false,
+            "2020-08-16"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N35 · Derived VALUES table with column aliases",
+      "description": "A derived VALUES table declares two column names and is sorted by the second.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "values",
+        "derived-table"
+      ],
+      "sql": "SELECT v.letter AS letter, v.number AS number FROM (VALUES ('b', 2), ('a', 1)) AS v (letter, number) ORDER BY v.number",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letter",
+          "number"
+        ],
+        "rows": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N36 · VALUES query with ORDER BY and LIMIT",
+      "description": "The VALUES query uses the implicit name column1 to sort and cut the result.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "values",
+        "order-by",
+        "limit"
+      ],
+      "sql": "VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N37 · Derived subquery with alias",
+      "description": "A subquery in FROM with its mandatory alias is read as a table and exposes column n.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "subqueries",
+        "derived-table"
+      ],
+      "sql": "SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM customers) AS t",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            42
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N38 · Projection alias used in WHERE",
+      "description": "WHERE filters by the miles alias defined in SELECT; this is the dialect extension for output aliases.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "alias",
+        "where"
+      ],
+      "sql": "SELECT credit_limit / 1000 AS thousands, id_customer AS id FROM customers WHERE thousands >= 1 ORDER BY id LIMIT 2",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "thousands",
+          "id"
+        ],
+        "rows": [
+          [
+            3,
+            1
+          ],
+          [
+            5,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N39 · HAVING without GROUP BY",
+      "description": "HAVING without GROUP BY filters the single global group formed by all rows.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "having"
+      ],
+      "sql": "SELECT COUNT(*) AS rows_count FROM customers HAVING COUNT(*) > 0",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "rows_count"
+        ],
+        "rows": [
+          [
+            42
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N40 · GROUP BY with an expression",
+      "description": "GROUP BY repeats the SELECT expression and groups by the first letter of the category.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "group-by"
+      ],
+      "sql": "SELECT SUBSTR(segment, 1, 1) AS initial, COUNT(*) AS rows_count FROM customers GROUP BY SUBSTR(segment, 1, 1) ORDER BY initial",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "initial",
+          "rows_count"
+        ],
+        "rows": [
+          [
+            "C",
+            7
+          ],
+          [
+            "O",
+            7
+          ],
+          [
+            "P",
+            7
+          ],
+          [
+            "R",
+            7
+          ],
+          [
+            "V",
+            7
+          ],
+          [
+            "W",
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N41 · ORDER BY with DESC and NULLS LAST",
+      "description": "Nulls must go last even though the direction is descending, and the identifier breaks ties.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "order-by",
+        "nulls"
+      ],
+      "sql": "SELECT phone AS value, id_customer AS id FROM customers ORDER BY phone DESC NULLS LAST, id_customer",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "value",
+          "id"
+        ],
+        "rows": [
+          [
+            "610354281",
+            42
+          ],
+          [
+            "610345640",
+            41
+          ],
+          [
+            "610336999",
+            40
+          ],
+          [
+            "610328358",
+            39
+          ],
+          [
+            "610319717",
+            38
+          ],
+          [
+            "610302435",
+            36
+          ],
+          [
+            "610293794",
+            35
+          ],
+          [
+            "610285153",
+            34
+          ],
+          [
+            "610276512",
+            33
+          ],
+          [
+            "610267871",
+            32
+          ],
+          [
+            "610259230",
+            31
+          ],
+          [
+            "610250589",
+            30
+          ],
+          [
+            "610241948",
+            29
+          ],
+          [
+            "610224666",
+            27
+          ],
+          [
+            "610216025",
+            26
+          ],
+          [
+            "610207384",
+            25
+          ],
+          [
+            "610198743",
+            24
+          ],
+          [
+            "610190102",
+            23
+          ],
+          [
+            "610181461",
+            22
+          ],
+          [
+            "610172820",
+            21
+          ],
+          [
+            "610164179",
+            20
+          ],
+          [
+            "610146897",
+            18
+          ],
+          [
+            "610138256",
+            17
+          ],
+          [
+            "610129615",
+            16
+          ],
+          [
+            "610120974",
+            15
+          ],
+          [
+            "610112333",
+            14
+          ],
+          [
+            "610103692",
+            13
+          ],
+          [
+            "610095051",
+            12
+          ],
+          [
+            "610086410",
+            11
+          ],
+          [
+            "610069128",
+            9
+          ],
+          [
+            "610060487",
+            8
+          ],
+          [
+            "610051846",
+            7
+          ],
+          [
+            "610043205",
+            6
+          ],
+          [
+            "610034564",
+            5
+          ],
+          [
+            "610025923",
+            4
+          ],
+          [
+            "610017282",
+            3
+          ],
+          [
+            "610008641",
+            2
+          ],
+          [
+            null,
+            1
+          ],
+          [
+            null,
+            10
+          ],
+          [
+            null,
+            19
+          ],
+          [
+            null,
+            28
+          ],
+          [
+            null,
+            37
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N42 · ORDER BY by position and by alias",
+      "description": "The first key sorts by position 2 of the result and the second by the etiqueta alias.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "order-by",
+        "alias"
+      ],
+      "sql": "SELECT name AS label, credit_limit AS number FROM customers ORDER BY 2 DESC, label ASC LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "label",
+          "number"
+        ],
+        "rows": [
+          [
+            "Decathlon España",
+            50000
+          ],
+          [
+            "Flying Tiger",
+            50000
+          ],
+          [
+            "Massimo Dutti",
+            50000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N43 · Limit zero",
+      "description": "A LIMIT 0 returns no rows even though the query is valid.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "limit"
+      ],
+      "sql": "SELECT id_customer AS id FROM customers ORDER BY id_customer LIMIT 0",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N44 · NOT BETWEEN, NOT LIKE and ESCAPE",
+      "description": "The negated BETWEEN, the negated LIKE and the escape character with a literal underscore versus the wildcard are tested.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "between",
+        "like"
+      ],
+      "sql": "SELECT (5 NOT BETWEEN 1 AND 3) AS out_of_range, ('abc' NOT LIKE 'a%') AS not_starts, ('a_c' LIKE 'a!_c' ESCAPE '!') AS literal_underscore, ('abc' LIKE 'a_c') AS wildcard",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "out_of_range",
+          "not_starts",
+          "literal_underscore",
+          "wildcard"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N45 · IN and NOT IN with expressions and NULL",
+      "description": "The IN list accepts expressions; a NULL inside the list leaves the result as NULL.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "in"
+      ],
+      "sql": "SELECT (2 IN (1, 1 + 1, 3)) AS inside, (2 NOT IN (1, 3)) AS outside, (NULL IN (1, 2)) AS null_value",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "inside",
+          "outside",
+          "null_value"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N46 · IN and NOT IN over a VALUES query",
+      "description": "The right side of IN is a VALUES query in parentheses.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "in",
+        "values"
+      ],
+      "sql": "SELECT (9 IN (VALUES (1), (9))) AS inside, (10 NOT IN (VALUES (1), (9))) AS outside",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "inside",
+          "outside"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N47 · EXISTS and NOT EXISTS",
+      "description": "EXISTS in the projection and NOT EXISTS in the same query, with a subquery that finds rows or does not.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "exists"
+      ],
+      "sql": "SELECT EXISTS (SELECT 1 FROM customers WHERE id_customer = 1) AS exists_value, NOT EXISTS (SELECT 1 FROM customers WHERE id_customer = -1) AS does_not_exist",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "exists_value",
+          "does_not_exist"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N48 · Quantified ANY, SOME and ALL",
+      "description": "The three quantifiers are tested with a VALUES or SELECT query and an equality comparison.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "quantifiers"
+      ],
+      "sql": "SELECT (2 = ANY (VALUES (1), (2))) AS any_match, (2 = SOME (SELECT id_customer FROM customers WHERE id_customer = 2)) AS some_match, (2 = ALL (VALUES (2), (2))) AS all_match",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "any_match",
+          "some_match",
+          "all_match"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N49 · Chained comparisons and NOT",
+      "description": "The chained comparison is evaluated left to right and NOT applies to the parenthesised comparison.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "expressions",
+        "comparison",
+        "not"
+      ],
+      "sql": "SELECT (1 < 2) AS less, (1 = 1 = TRUE) AS chained_true, NOT (1 = 2) AS negated",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "less",
+          "chained_true",
+          "negated"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N50 · Searched CASE with a nested CASE",
+      "description": "A searched CASE contains another CASE in the THEN branch and tests a boolean column.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "case",
+        "nesting"
+      ],
+      "sql": "SELECT CASE WHEN credit_limit > 0 THEN CASE WHEN is_active THEN 'active' ELSE 'inactive' END ELSE 'not positive' END AS result_class FROM customers ORDER BY id_customer LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "result_class"
+        ],
+        "rows": [
+          [
+            "inactive"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N51 · Simple CASE and an ELSE branch with NULL",
+      "description": "The simple form compares the value with each WHEN; the searched form returns NULL as a compatible type.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "case"
+      ],
+      "sql": "SELECT CASE 2 WHEN 1 THEN 'one' WHEN 2 THEN 'two' ELSE 'other' END AS single_quoted, CASE WHEN 1 = 1 THEN 'yes' ELSE NULL END AS with_null",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "single_quoted",
+          "with_null"
+        ],
+        "rows": [
+          [
+            "two",
+            "yes"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N52 · Null-handling and conditional functions",
+      "description": "COALESCE and IFNULL choose the first non-null value; NULLIF returns NULL when they match; IF with a null condition chooses ELSE.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "functions",
+        "nulls"
+      ],
+      "sql": "SELECT COALESCE(NULL, phone, 'no data') AS value, IFNULL(NULL, 0) AS zero, NULLIF(1, 1) AS equal_values, IF(NULL, 'yes', 'no') AS null_condition FROM customers ORDER BY id_customer LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "value",
+          "zero",
+          "equal_values",
+          "null_condition"
+        ],
+        "rows": [
+          [
+            "no data",
+            0,
+            null,
+            "no"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N53 · GROUP_CONCAT with options in non-canonical order",
+      "description": "SEPARATOR is written before TOP and ORDER BY; the options may appear in any order inside the call.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT name SEPARATOR '|' TOP 2 ORDER BY name DESC) AS list_text FROM customers",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "list_text"
+        ],
+        "rows": [
+          [
+            "eBay Spain|Zara Home"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N54 · GROUP_CONCAT with its name in brackets",
+      "description": "The name GROUP_CONCAT is also recognised in brackets, because the parser compares its value case-insensitively.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "group-concat",
+        "brackets"
+      ],
+      "sql": "SELECT [GROUP_CONCAT](name ORDER BY name ASC SEPARATOR '; ') AS list_text FROM customers",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "list_text"
+        ],
+        "rows": [
+          [
+            "Aki; Alcampo Retail; AliExpress; Amazon Spain; Bershka; Bricomart; Calzedonia; Carrefour City; Casa; Conforama; Cortefiel; Decathlon España; Dia Group; Douglas; Druni; El Corte Inglés; Eroski; Flying Tiger; Fnac España; Hipercor; IKEA Iberia; Intimissimi; Juguettos; Leroy Merlin; Maisons du Monde; Mango; Massimo Dutti; MediaMarkt Spain; Mercadona; Naturhouse; O'Neil Retail; Prenatal; Primor; Pull & Bear; Sephora; Springfield; Tezenis; Tous; Women'secret; Worten; Zara Home; eBay Spain"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N55 · Aggregates with DISTINCT",
+      "description": "COUNT, SUM and AVG with DISTINCT inside the call; the three aggregates are tested with the modifier.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT segment) AS categories, SUM(DISTINCT credit_limit) AS sum_values, AVG(DISTINCT credit_limit) AS average FROM customers",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "categories",
+          "sum_values",
+          "average"
+        ],
+        "rows": [
+          [
+            6,
+            133000,
+            19000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N56 · Explicit LEFT OUTER JOIN",
+      "description": "The optional OUTER word of LEFT JOIN is written explicitly and unmatched rows keep their left side.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "join",
+        "left"
+      ],
+      "sql": "SELECT t.id_customer AS id, c.id_customer_order AS child FROM customers AS t LEFT OUTER JOIN customer_orders AS c ON c.id_customer = t.id_customer ORDER BY t.id_customer, c.id_customer_order LIMIT 4",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "child"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            41
+          ],
+          [
+            1,
+            81
+          ],
+          [
+            2,
+            24
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N57 · Explicit RIGHT OUTER JOIN",
+      "description": "The optional OUTER word of RIGHT JOIN is written explicitly and unmatched rows keep their right side.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "join",
+        "right"
+      ],
+      "sql": "SELECT t.id_customer AS id, c.id_customer_order AS child FROM customers AS t RIGHT OUTER JOIN customer_orders AS c ON c.id_customer = t.id_customer ORDER BY c.id_customer_order, t.id_customer LIMIT 4",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "child"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            8,
+            2
+          ],
+          [
+            15,
+            3
+          ],
+          [
+            22,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N58 · JOIN without INNER",
+      "description": "JOIN without the word INNER is equivalent to an INNER JOIN and ON is still mandatory.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "join",
+        "inner"
+      ],
+      "sql": "SELECT t.id_customer AS id, c.id_customer_order AS child FROM customers AS t JOIN customer_orders AS c ON c.id_customer = t.id_customer ORDER BY t.id_customer, c.id_customer_order LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "child"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            41
+          ],
+          [
+            1,
+            81
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N59 · EXCEPT DISTINCT with ORDER BY",
+      "description": "EXCEPT with explicit DISTINCT removes value 2 and sorts the combined result by its first column.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "set-operations",
+        "except"
+      ],
+      "sql": "SELECT id_customer AS n FROM customers WHERE id_customer IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N60 · INTERSECT DISTINCT with ORDER BY",
+      "description": "INTERSECT with explicit DISTINCT keeps the common identifiers and sorts the intersection.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "set-operations",
+        "intersect"
+      ],
+      "sql": "SELECT id_customer AS n FROM customers WHERE id_customer <= 3 INTERSECT DISTINCT SELECT id_customer FROM customers WHERE id_customer >= 2 ORDER BY 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N61 · UNION ALL between VALUES and SELECT",
+      "description": "The left operand is a VALUES query, the right one a SELECT, and the final ORDER BY acts on the union.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "set-operations",
+        "union",
+        "values"
+      ],
+      "sql": "VALUES (10), (20) UNION ALL SELECT id_customer FROM customers WHERE id_customer = 1 ORDER BY 1 DESC LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            20
+          ],
+          [
+            10
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N62 · Correlated scalar subquery",
+      "description": "The subquery counts the children of each outer row using alias t from inside.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "subqueries",
+        "correlation"
+      ],
+      "sql": "SELECT t.id_customer AS id, (SELECT COUNT(*) FROM customer_orders AS c WHERE c.id_customer = t.id_customer) AS children FROM customers AS t ORDER BY t.id_customer LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "children"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N63 · Table name qualifying columns",
+      "description": "Columns are qualified with the table name in SELECT and ORDER BY, without an alias.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "select",
+        "qualification"
+      ],
+      "sql": "SELECT customers.id_customer AS id FROM customers ORDER BY customers.id_customer LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N64 · PIVOT with FILTER (WHERE) and totals",
+      "description": "Two conditional measures with FILTER: one counts rows with a positive number and the other sums only rows where the boolean is true.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "filter",
+        "totals"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) FILTER (WHERE credit_limit > 0) AS positive_rows, SUM(credit_limit) FILTER (WHERE is_active) AS active_total TOTALS ON ROWS GRAND ON COLUMNS GRAND",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false · positive_rows",
+          "false · active_total",
+          "true · positive_rows",
+          "true · active_total",
+          "Grand total · positive_rows",
+          "Grand total · active_total"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            null,
+            6,
+            130000,
+            7,
+            130000
+          ],
+          [
+            "Online",
+            1,
+            null,
+            6,
+            130000,
+            7,
+            130000
+          ],
+          [
+            "Public",
+            null,
+            null,
+            7,
+            133000,
+            7,
+            133000
+          ],
+          [
+            "Retail",
+            1,
+            null,
+            6,
+            130000,
+            7,
+            130000
+          ],
+          [
+            "VIP",
+            null,
+            null,
+            7,
+            133000,
+            7,
+            133000
+          ],
+          [
+            "Wholesale",
+            null,
+            null,
+            7,
+            133000,
+            7,
+            133000
+          ],
+          [
+            "Grand total",
+            3,
+            null,
+            39,
+            789000,
+            42,
+            789000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N65 · PIVOT with a DISTINCT aggregate and FILTER",
+      "description": "A DISTINCT aggregate can carry FILTER; distinct non-negative numeric values are counted.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "filter",
+        "distinct"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(DISTINCT credit_limit) FILTER (WHERE credit_limit >= 0) AS distinct_values",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N66 · TOTALS ALL with label, ONLY and COMPUTE",
+      "description": "ALL combines its options: POSITION BEFORE, its own label, ONLY on one measure and computation from the source.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "totals",
+        "only"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment, name COLUMNS is_active VALUES COUNT(*) AS n, SUM(credit_limit) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "name",
+          "Total · n",
+          "Total · total",
+          "false · n",
+          "false · total",
+          "true · n",
+          "true · total"
+        ],
+        "rows": [
+          [
+            "Total",
+            "",
+            42,
+            null,
+            3,
+            null,
+            39,
+            null
+          ],
+          [
+            "Total",
+            "",
+            7,
+            null,
+            1,
+            null,
+            6,
+            null
+          ],
+          [
+            "Corporate",
+            "AliExpress",
+            1,
+            null,
+            null,
+            null,
+            1,
+            12000
+          ],
+          [
+            "Corporate",
+            "Bershka",
+            1,
+            null,
+            null,
+            null,
+            1,
+            35000
+          ],
+          [
+            "Corporate",
+            "Calzedonia",
+            1,
+            null,
+            null,
+            null,
+            1,
+            20000
+          ],
+          [
+            "Corporate",
+            "Conforama",
+            1,
+            null,
+            1,
+            3000,
+            null,
+            null
+          ],
+          [
+            "Corporate",
+            "El Corte Inglés",
+            1,
+            null,
+            null,
+            null,
+            1,
+            8000
+          ],
+          [
+            "Corporate",
+            "Leroy Merlin",
+            1,
+            null,
+            null,
+            null,
+            1,
+            5000
+          ],
+          [
+            "Corporate",
+            "Primor",
+            1,
+            null,
+            null,
+            null,
+            1,
+            50000
+          ],
+          [
+            "Total",
+            "",
+            7,
+            null,
+            1,
+            null,
+            6,
+            null
+          ],
+          [
+            "Online",
+            "Aki",
+            1,
+            null,
+            null,
+            null,
+            1,
+            8000
+          ],
+          [
+            "Online",
+            "Dia Group",
+            1,
+            null,
+            null,
+            null,
+            1,
+            12000
+          ],
+          [
+            "Online",
+            "Douglas",
+            1,
+            null,
+            null,
+            null,
+            1,
+            5000
+          ],
+          [
+            "Online",
+            "Flying Tiger",
+            1,
+            null,
+            null,
+            null,
+            1,
+            50000
+          ],
+          [
+            "Online",
+            "Fnac España",
+            1,
+            null,
+            null,
+            null,
+            1,
+            20000
+          ],
+          [
+            "Online",
+            "O'Neil Retail",
+            1,
+            null,
+            null,
+            null,
+            1,
+            35000
+          ],
+          [
+            "Online",
+            "Springfield",
+            1,
+            null,
+            1,
+            3000,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            7,
+            null,
+            null,
+            null,
+            7,
+            null
+          ],
+          [
+            "Public",
+            "Bricomart",
+            1,
+            null,
+            null,
+            null,
+            1,
+            5000
+          ],
+          [
+            "Public",
+            "Massimo Dutti",
+            1,
+            null,
+            null,
+            null,
+            1,
+            50000
+          ],
+          [
+            "Public",
+            "MediaMarkt Spain",
+            1,
+            null,
+            null,
+            null,
+            1,
+            12000
+          ],
+          [
+            "Public",
+            "Mercadona",
+            1,
+            null,
+            null,
+            null,
+            1,
+            8000
+          ],
+          [
+            "Public",
+            "Sephora",
+            1,
+            null,
+            null,
+            null,
+            1,
+            3000
+          ],
+          [
+            "Public",
+            "Tezenis",
+            1,
+            null,
+            null,
+            null,
+            1,
+            35000
+          ],
+          [
+            "Public",
+            "eBay Spain",
+            1,
+            null,
+            null,
+            null,
+            1,
+            20000
+          ],
+          [
+            "Total",
+            "",
+            7,
+            null,
+            1,
+            null,
+            6,
+            null
+          ],
+          [
+            "Retail",
+            "Alcampo Retail",
+            1,
+            null,
+            1,
+            3000,
+            null,
+            null
+          ],
+          [
+            "Retail",
+            "Decathlon España",
+            1,
+            null,
+            null,
+            null,
+            1,
+            50000
+          ],
+          [
+            "Retail",
+            "Hipercor",
+            1,
+            null,
+            null,
+            null,
+            1,
+            35000
+          ],
+          [
+            "Retail",
+            "Maisons du Monde",
+            1,
+            null,
+            null,
+            null,
+            1,
+            5000
+          ],
+          [
+            "Retail",
+            "Mango",
+            1,
+            null,
+            null,
+            null,
+            1,
+            12000
+          ],
+          [
+            "Retail",
+            "Prenatal",
+            1,
+            null,
+            null,
+            null,
+            1,
+            20000
+          ],
+          [
+            "Retail",
+            "Women'secret",
+            1,
+            null,
+            null,
+            null,
+            1,
+            8000
+          ],
+          [
+            "Total",
+            "",
+            7,
+            null,
+            null,
+            null,
+            7,
+            null
+          ],
+          [
+            "VIP",
+            "Casa",
+            1,
+            null,
+            null,
+            null,
+            1,
+            3000
+          ],
+          [
+            "VIP",
+            "Cortefiel",
+            1,
+            null,
+            null,
+            null,
+            1,
+            5000
+          ],
+          [
+            "VIP",
+            "Eroski",
+            1,
+            null,
+            null,
+            null,
+            1,
+            20000
+          ],
+          [
+            "VIP",
+            "IKEA Iberia",
+            1,
+            null,
+            null,
+            null,
+            1,
+            35000
+          ],
+          [
+            "VIP",
+            "Juguettos",
+            1,
+            null,
+            null,
+            null,
+            1,
+            12000
+          ],
+          [
+            "VIP",
+            "Naturhouse",
+            1,
+            null,
+            null,
+            null,
+            1,
+            50000
+          ],
+          [
+            "VIP",
+            "Tous",
+            1,
+            null,
+            null,
+            null,
+            1,
+            8000
+          ],
+          [
+            "Total",
+            "",
+            7,
+            null,
+            null,
+            null,
+            7,
+            null
+          ],
+          [
+            "Wholesale",
+            "Amazon Spain",
+            1,
+            null,
+            null,
+            null,
+            1,
+            8000
+          ],
+          [
+            "Wholesale",
+            "Carrefour City",
+            1,
+            null,
+            null,
+            null,
+            1,
+            5000
+          ],
+          [
+            "Wholesale",
+            "Druni",
+            1,
+            null,
+            null,
+            null,
+            1,
+            35000
+          ],
+          [
+            "Wholesale",
+            "Intimissimi",
+            1,
+            null,
+            null,
+            null,
+            1,
+            12000
+          ],
+          [
+            "Wholesale",
+            "Pull & Bear",
+            1,
+            null,
+            null,
+            null,
+            1,
+            20000
+          ],
+          [
+            "Wholesale",
+            "Worten",
+            1,
+            null,
+            null,
+            null,
+            1,
+            50000
+          ],
+          [
+            "Wholesale",
+            "Zara Home",
+            1,
+            null,
+            null,
+            null,
+            1,
+            3000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N67 · Options of a total in free order",
+      "description": "The AS, ONLY and POSITION options of a total are written in an unusual order and must be read the same way.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "totals"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment, name COLUMNS is_active VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total rows' ONLY n POSITION BEFORE",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "name",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Total rows",
+            "",
+            3,
+            39,
+            42
+          ],
+          [
+            "Corporate",
+            "AliExpress",
+            null,
+            1,
+            1
+          ],
+          [
+            "Corporate",
+            "Bershka",
+            null,
+            1,
+            1
+          ],
+          [
+            "Corporate",
+            "Calzedonia",
+            null,
+            1,
+            1
+          ],
+          [
+            "Corporate",
+            "Conforama",
+            1,
+            null,
+            1
+          ],
+          [
+            "Corporate",
+            "El Corte Inglés",
+            null,
+            1,
+            1
+          ],
+          [
+            "Corporate",
+            "Leroy Merlin",
+            null,
+            1,
+            1
+          ],
+          [
+            "Corporate",
+            "Primor",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "Aki",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "Dia Group",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "Douglas",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "Flying Tiger",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "Fnac España",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "O'Neil Retail",
+            null,
+            1,
+            1
+          ],
+          [
+            "Online",
+            "Springfield",
+            1,
+            null,
+            1
+          ],
+          [
+            "Public",
+            "Bricomart",
+            null,
+            1,
+            1
+          ],
+          [
+            "Public",
+            "Massimo Dutti",
+            null,
+            1,
+            1
+          ],
+          [
+            "Public",
+            "MediaMarkt Spain",
+            null,
+            1,
+            1
+          ],
+          [
+            "Public",
+            "Mercadona",
+            null,
+            1,
+            1
+          ],
+          [
+            "Public",
+            "Sephora",
+            null,
+            1,
+            1
+          ],
+          [
+            "Public",
+            "Tezenis",
+            null,
+            1,
+            1
+          ],
+          [
+            "Public",
+            "eBay Spain",
+            null,
+            1,
+            1
+          ],
+          [
+            "Retail",
+            "Alcampo Retail",
+            1,
+            null,
+            1
+          ],
+          [
+            "Retail",
+            "Decathlon España",
+            null,
+            1,
+            1
+          ],
+          [
+            "Retail",
+            "Hipercor",
+            null,
+            1,
+            1
+          ],
+          [
+            "Retail",
+            "Maisons du Monde",
+            null,
+            1,
+            1
+          ],
+          [
+            "Retail",
+            "Mango",
+            null,
+            1,
+            1
+          ],
+          [
+            "Retail",
+            "Prenatal",
+            null,
+            1,
+            1
+          ],
+          [
+            "Retail",
+            "Women'secret",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "Casa",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "Cortefiel",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "Eroski",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "IKEA Iberia",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "Juguettos",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "Naturhouse",
+            null,
+            1,
+            1
+          ],
+          [
+            "VIP",
+            "Tous",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Amazon Spain",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Carrefour City",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Druni",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Intimissimi",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Pull & Bear",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Worten",
+            null,
+            1,
+            1
+          ],
+          [
+            "Wholesale",
+            "Zara Home",
+            null,
+            1,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N68 · LIMIT without RANKED BY using the axis ORDER BY",
+      "description": "Without RANKED BY, LIMIT applies the same axis ORDER BY and leaves the first two categories.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "limit",
+        "order-by"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment ORDER BY segment DESC LIMIT 2 COLUMNS is_active VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Wholesale",
+            null,
+            7
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N69 · LIMIT with a range parameter",
+      "description": "The LIMIT value is a range parameter; the test uses the first default value.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "limit",
+        "parameters"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment ORDER BY segment LIMIT {{ 1..2 }} COLUMNS is_active VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N70 · FILL with a range parameter",
+      "description": "A measure fill accepts a parameter; the test uses the first value of the range.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "fill",
+        "parameters"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES AVG(credit_limit) AS average FILL {{ 0..1 }}",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "Online",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "Public",
+            0,
+            19000
+          ],
+          [
+            "Retail",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "VIP",
+            0,
+            19000
+          ],
+          [
+            "Wholesale",
+            0,
+            19000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N71 · FILL with a negative decimal number",
+      "description": "NO_DATA accepts a signed number with a decimal part as its fill value.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES AVG(credit_limit) AS average DEFAULT FILL NO_DATA -0.5",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "Online",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "Public",
+            -0.5,
+            19000
+          ],
+          [
+            "Retail",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "VIP",
+            -0.5,
+            19000
+          ],
+          [
+            "Wholesale",
+            -0.5,
+            19000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N72 · Fill with both cases in reverse order",
+      "description": "NULL_RESULT is written before NO_DATA; each case keeps its own value.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES AVG(credit_limit) AS average DEFAULT FILL NULL_RESULT 'null' NO_DATA 'empty'",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "Online",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "Public",
+            "empty",
+            19000
+          ],
+          [
+            "Retail",
+            3000,
+            21666.666666666668
+          ],
+          [
+            "VIP",
+            "empty",
+            19000
+          ],
+          [
+            "Wholesale",
+            "empty",
+            19000
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N73 · KEEP over a measure alias",
+      "description": "The KEEP predicate uses the n alias of the COUNT(*) measure to keep categories with more than one row.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "keep",
+        "alias"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment KEEP n > 1 COLUMNS is_active VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N74 · PIVOT aliases colliding with reserved words",
+      "description": "The rows, values and limit aliases are written in brackets because inside PIVOT they are reserved words.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "alias",
+        "brackets"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment AS [rows] COLUMNS is_active AS [values] VALUES COUNT(*) AS [limit]",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "rows",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N75 · PIVOT from a derived VALUES table",
+      "description": "The PIVOT source is a derived VALUES table with its columns named in parentheses.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "values",
+        "derived-table"
+      ],
+      "sql": "PIVOT FROM (VALUES ('a', 1), ('a', 2), ('b', 1)) AS v (letter, number) ROWS letter COLUMNS number VALUES COUNT(*) AS c",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letter",
+          "1",
+          "2"
+        ],
+        "rows": [
+          [
+            "a",
+            1,
+            1
+          ],
+          [
+            "b",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N76 · PIVOT with comments and semicolon",
+      "description": "The PIVOT carries comments before and inside FROM and ends with a semicolon.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "comments"
+      ],
+      "sql": "-- origen con comentario\nPIVOT FROM customers /* filtro */ ROWS segment COLUMNS is_active VALUES COUNT(*) AS n;",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N77 · PIVOT with nested CONCAT",
+      "description": "A CONCAT measure contains another CONCAT call as an argument and composes the text with COUNT(*).",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "concat"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES CONCAT('n=', CONCAT(COUNT(*))) AS phrase",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            "n=1",
+            "n=6"
+          ],
+          [
+            "Online",
+            "n=1",
+            "n=6"
+          ],
+          [
+            "Public",
+            null,
+            "n=7"
+          ],
+          [
+            "Retail",
+            "n=1",
+            "n=6"
+          ],
+          [
+            "VIP",
+            null,
+            "n=7"
+          ],
+          [
+            "Wholesale",
+            null,
+            "n=7"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N78 · SHOW without alias",
+      "description": "SHOW percentage of the grand total in a measure with no explicit alias; the engine derives its name.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "show"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            0.0238,
+            0.1429
+          ],
+          [
+            "Online",
+            0.0238,
+            0.1429
+          ],
+          [
+            "Public",
+            null,
+            0.1667
+          ],
+          [
+            "Retail",
+            0.0238,
+            0.1429
+          ],
+          [
+            "VIP",
+            null,
+            0.1667
+          ],
+          [
+            "Wholesale",
+            null,
+            0.1667
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N79 · PIVOT with a null label and hiding",
+      "description": "One axis labels its null member with NULLS AS and the other hides it with NULLS HIDE.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "nulls"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment NULLS AS '(no city)' COLUMNS is_active NULLS HIDE VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N80 · PIVOT from a derived subquery",
+      "description": "The PIVOT source is a subquery with an alias, a filter and two renamed columns.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "subquery"
+      ],
+      "sql": "PIVOT FROM (SELECT segment AS group_name, is_active AS active FROM customers WHERE credit_limit > 0) AS t ROWS group_name COLUMNS active VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "group_name",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6
+          ],
+          [
+            "Online",
+            1,
+            6
+          ],
+          [
+            "Public",
+            null,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6
+          ],
+          [
+            "VIP",
+            null,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N81 · TOTALS ALL with COMPUTE FROM SOURCE",
+      "description": "TOTALS ALL with no other options walks every level of both axes and COMPUTE FROM SOURCE recomputes the totals from the whole source.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "totals"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            1,
+            6,
+            7
+          ],
+          [
+            "Online",
+            1,
+            6,
+            7
+          ],
+          [
+            "Public",
+            null,
+            7,
+            7
+          ],
+          [
+            "Retail",
+            1,
+            6,
+            7
+          ],
+          [
+            "VIP",
+            null,
+            7,
+            7
+          ],
+          [
+            "Wholesale",
+            null,
+            7,
+            7
+          ],
+          [
+            "Grand total",
+            3,
+            39,
+            42
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N82 · GROUP_CONCAT with two order keys and NULLS LAST",
+      "description": "The call combines DISTINCT, TOP, two ORDER BY keys (one with NULLS LAST) and SEPARATOR; each option appears only once.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC, segment ASC NULLS LAST SEPARATOR ',') AS list_text FROM customers",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "list_text"
+        ],
+        "rows": [
+          [
+            "eBay Spain,Zara Home"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N83 · PIVOT with FILTER inside an arithmetic measure",
+      "description": "A measure doubles a COUNT(*) conditioned with FILTER (WHERE expression); the condition cannot be empty.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "pivot",
+        "filter"
+      ],
+      "sql": "PIVOT FROM customers ROWS segment COLUMNS is_active VALUES COUNT(*) FILTER (WHERE credit_limit > 0) * 2 AS double_positives",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "segment",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Corporate",
+            2,
+            12
+          ],
+          [
+            "Online",
+            2,
+            12
+          ],
+          [
+            "Public",
+            null,
+            14
+          ],
+          [
+            "Retail",
+            2,
+            12
+          ],
+          [
+            "VIP",
+            null,
+            14
+          ],
+          [
+            "Wholesale",
+            null,
+            14
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N84 · COUNT DISTINCT over a CASE expression",
+      "description": "COUNT(DISTINCT expression) accepts a CASE expression; it counts the categories of rows with the true boolean.",
+      "keywords": [
+        "enterprise",
+        "ebnf",
+        "aggregation",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT CASE WHEN is_active THEN segment END) AS active_categories, COUNT(*) AS rows_count FROM customers",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "active_categories",
+          "rows_count"
+        ],
+        "rows": [
+          [
+            6,
+            42
+          ]
+        ]
+      }
     }
   ],
   "scripts": [

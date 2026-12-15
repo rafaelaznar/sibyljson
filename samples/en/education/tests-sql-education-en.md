@@ -1,8 +1,8 @@
-# SQL tests · Education (8 tables, 236 queries, 39 scripts)
+# SQL tests · Education (8 tables, 301 queries, 39 scripts)
 
 Document generated from `tests-sql-education.json`.
 
-**Contents:** 8 tables · 236 queries · 39 scripts.
+**Contents:** 8 tables · 301 queries · 39 scripts.
 
 > Load `tests-sql-education.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
 
@@ -3138,6 +3138,778 @@ SELECT name, last_name, degree_code, id_campus FROM students WHERE has_scholarsh
 ```
 
 {{query:P16 · Scholarship students of a degree and a campus (two references)}}
+
+### N · EBNF limit cases
+
+#### N01 · Block and line comments between tokens
+
+A block comment opens the query and a line comment cuts the column list; the engine must ignore both and return the first two rows by identifier.
+
+Keywords: `education`, `ebnf`, `lexicon`, `comments`
+
+```sql
+/* cabecera */ SELECT t.id_campus AS id, t.name AS name -- fin de línea
+FROM campuses AS t ORDER BY t.id_campus LIMIT 2
+```
+
+{{query:N01 · Block and line comments between tokens}}
+
+#### N02 · Block comment without nesting
+
+Block comments do not nest: the first */ closes the comment and the two numbers remain as expressions.
+
+Keywords: `education`, `ebnf`, `lexicon`, `comments`
+
+```sql
+SELECT /* a /* b */ 1 AS one, 2 AS two
+```
+
+{{query:N02 · Block comment without nesting}}
+
+#### N03 · Doubled quotes and empty string
+
+Doubled quotes inside single- and double-quoted strings, and an empty string; quotes are escaped by doubling them.
+
+Keywords: `education`, `ebnf`, `lexicon`, `strings`
+
+```sql
+SELECT 'a''b' AS single_quoted, "c""d" AS double_quoted, '' AS empty_text
+```
+
+{{query:N03 · Doubled quotes and empty string}}
+
+#### N04 · Bracketed identifiers with a space and a reserved word
+
+A table alias and a column alias in brackets, one of them a reserved word, and a qualified column written in brackets.
+
+Keywords: `education`, `ebnf`, `lexicon`, `brackets`, `alias`
+
+```sql
+SELECT [select].[name] AS [two words] FROM campuses AS [select] ORDER BY [select].[id_campus] LIMIT 1
+```
+
+{{query:N04 · Bracketed identifiers with a space and a reserved word}}
+
+#### N05 · Lexical forms of numbers
+
+A decimal part without an integer, a trailing point and leading zeros: the three forms the lexer accepts.
+
+Keywords: `education`, `ebnf`, `lexicon`, `numbers`
+
+```sql
+SELECT .5 AS half, 1. AS trailing_point, 0002 AS leading_zeros
+```
+
+{{query:N05 · Lexical forms of numbers}}
+
+#### N06 · Chained unary signs
+
+Two unary signs in a row over a numeric column; the last applies first and the first decides the final sign.
+
+Keywords: `education`, `ebnf`, `expressions`, `unary`
+
+```sql
+SELECT - -max_capacity AS double_minus, + +max_capacity AS double_plus FROM campuses ORDER BY id_campus LIMIT 1
+```
+
+{{query:N06 · Chained unary signs}}
+
+#### N07 · Alternative comparison operators
+
+The operators == and != are read as = and <>; <= and >= are also checked on literals.
+
+Keywords: `education`, `ebnf`, `expressions`, `comparison`
+
+```sql
+SELECT (1 == 1) AS double_equals, (1 != 2) AS different, (2 <> 2) AS different_angle, (3 <= 3) AS less_equal, (1 >= 2) AS greater_equal
+```
+
+{{query:N07 · Alternative comparison operators}}
+
+#### N08 · Concatenation, arithmetic precedence and modulo
+
+Concatenation of text and number, parentheses forcing precedence, modulo and concatenation with NULL.
+
+Keywords: `education`, `ebnf`, `expressions`, `concatenation`, `arithmetic`
+
+```sql
+SELECT 'a' || 1 AS text_and_number, (1 + 2) * 3 AS precedence, 7 % 4 AS remainder, NULL || 'x' AS concat_null
+```
+
+{{query:N08 · Concatenation, arithmetic precedence and modulo}}
+
+#### N09 · Three-valued logic
+
+OR, AND and NOT combined with NULL: the three results that are not simply true.
+
+Keywords: `education`, `ebnf`, `expressions`, `nulls`
+
+```sql
+SELECT (NULL OR TRUE) AS or_true, (FALSE AND NULL) AS and_false, NOT NULL AS not_null
+```
+
+{{query:N09 · Three-valued logic}}
+
+#### N10 · Final semicolon followed by a comment
+
+The query ends with a semicolon and then a line comment; nothing else may follow.
+
+Keywords: `education`, `ebnf`, `lexicon`, `semicolon`
+
+```sql
+SELECT id_campus AS id FROM campuses ORDER BY id_campus LIMIT 1; -- comentario final
+```
+
+{{query:N10 · Final semicolon followed by a comment}}
+
+#### N11 · DISTINCT without FROM
+
+A DISTINCT query without FROM works over a single row and needs no tables.
+
+Keywords: `education`, `ebnf`, `select`, `distinct`, `sin-from`
+
+```sql
+SELECT DISTINCT 1 AS one, 'x' AS letter
+```
+
+{{query:N11 · DISTINCT without FROM}}
+
+#### N12 · Scalar functions without FROM
+
+Calls to scalar functions and to IF in a query without FROM, all with literals.
+
+Keywords: `education`, `ebnf`, `functions`, `sin-from`
+
+```sql
+SELECT ABS(-3) AS absolute, UPPER('hola') AS upper_text, SUBSTR('abcdef', 2, 2) AS slice, IF(1 = 1, 'yes', 'no') AS conditional
+```
+
+{{query:N12 · Scalar functions without FROM}}
+
+#### N13 · Scalar subquery with SELECT and with VALUES
+
+Two scalar subqueries in the projection: one counts rows and the other is a VALUES query.
+
+Keywords: `education`, `ebnf`, `subqueries`, `values`
+
+```sql
+SELECT (SELECT COUNT(*) FROM campuses) AS total, (VALUES (2 + 3)) AS five
+```
+
+{{query:N13 · Scalar subquery with SELECT and with VALUES}}
+
+#### N14 · Qualified star with a table alias
+
+The table alias star expands to every column of the source and is ordered by the identifier.
+
+Keywords: `education`, `ebnf`, `select`, `star`, `alias`
+
+```sql
+SELECT t.* FROM campuses AS t ORDER BY t.id_campus LIMIT 1
+```
+
+{{query:N14 · Qualified star with a table alias}}
+
+#### N15 · Derived VALUES table with column aliases
+
+A derived VALUES table declares two column names and is sorted by the second.
+
+Keywords: `education`, `ebnf`, `values`, `derived-table`
+
+```sql
+SELECT v.letter AS letter, v.number AS number FROM (VALUES ('b', 2), ('a', 1)) AS v (letter, number) ORDER BY v.number
+```
+
+{{query:N15 · Derived VALUES table with column aliases}}
+
+#### N16 · VALUES query with ORDER BY and LIMIT
+
+The VALUES query uses the implicit name column1 to sort and cut the result.
+
+Keywords: `education`, `ebnf`, `values`, `order-by`, `limit`
+
+```sql
+VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2
+```
+
+{{query:N16 · VALUES query with ORDER BY and LIMIT}}
+
+#### N17 · Derived subquery with alias
+
+A subquery in FROM with its mandatory alias is read as a table and exposes column n.
+
+Keywords: `education`, `ebnf`, `subqueries`, `derived-table`
+
+```sql
+SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM campuses) AS t
+```
+
+{{query:N17 · Derived subquery with alias}}
+
+#### N18 · Projection alias used in WHERE
+
+WHERE filters by the miles alias defined in SELECT; this is the dialect extension for output aliases.
+
+Keywords: `education`, `ebnf`, `alias`, `where`
+
+```sql
+SELECT max_capacity / 1000 AS thousands, id_campus AS id FROM campuses WHERE thousands >= 1 ORDER BY id LIMIT 2
+```
+
+{{query:N18 · Projection alias used in WHERE}}
+
+#### N19 · HAVING without GROUP BY
+
+HAVING without GROUP BY filters the single global group formed by all rows.
+
+Keywords: `education`, `ebnf`, `aggregation`, `having`
+
+```sql
+SELECT COUNT(*) AS rows_count FROM campuses HAVING COUNT(*) > 0
+```
+
+{{query:N19 · HAVING without GROUP BY}}
+
+#### N20 · GROUP BY with an expression
+
+GROUP BY repeats the SELECT expression and groups by the first letter of the category.
+
+Keywords: `education`, `ebnf`, `aggregation`, `group-by`
+
+```sql
+SELECT SUBSTR(city, 1, 1) AS initial, COUNT(*) AS rows_count FROM campuses GROUP BY SUBSTR(city, 1, 1) ORDER BY initial
+```
+
+{{query:N20 · GROUP BY with an expression}}
+
+#### N21 · ORDER BY with DESC and NULLS LAST
+
+Nulls must go last even though the direction is descending, and the identifier breaks ties.
+
+Keywords: `education`, `ebnf`, `order-by`, `nulls`
+
+```sql
+SELECT phone AS value, id_campus AS id FROM campuses ORDER BY phone DESC NULLS LAST, id_campus
+```
+
+{{query:N21 · ORDER BY with DESC and NULLS LAST}}
+
+#### N22 · ORDER BY by position and by alias
+
+The first key sorts by position 2 of the result and the second by the etiqueta alias.
+
+Keywords: `education`, `ebnf`, `order-by`, `alias`
+
+```sql
+SELECT name AS label, max_capacity AS number FROM campuses ORDER BY 2 DESC, label ASC LIMIT 3
+```
+
+{{query:N22 · ORDER BY by position and by alias}}
+
+#### N23 · Limit zero
+
+A LIMIT 0 returns no rows even though the query is valid.
+
+Keywords: `education`, `ebnf`, `limit`
+
+```sql
+SELECT id_campus AS id FROM campuses ORDER BY id_campus LIMIT 0
+```
+
+{{query:N23 · Limit zero}}
+
+#### N24 · NOT BETWEEN, NOT LIKE and ESCAPE
+
+The negated BETWEEN, the negated LIKE and the escape character with a literal underscore versus the wildcard are tested.
+
+Keywords: `education`, `ebnf`, `expressions`, `between`, `like`
+
+```sql
+SELECT (5 NOT BETWEEN 1 AND 3) AS out_of_range, ('abc' NOT LIKE 'a%') AS not_starts, ('a_c' LIKE 'a!_c' ESCAPE '!') AS literal_underscore, ('abc' LIKE 'a_c') AS wildcard
+```
+
+{{query:N24 · NOT BETWEEN, NOT LIKE and ESCAPE}}
+
+#### N25 · IN and NOT IN with expressions and NULL
+
+The IN list accepts expressions; a NULL inside the list leaves the result as NULL.
+
+Keywords: `education`, `ebnf`, `expressions`, `in`
+
+```sql
+SELECT (2 IN (1, 1 + 1, 3)) AS inside, (2 NOT IN (1, 3)) AS outside, (NULL IN (1, 2)) AS null_value
+```
+
+{{query:N25 · IN and NOT IN with expressions and NULL}}
+
+#### N26 · IN and NOT IN over a VALUES query
+
+The right side of IN is a VALUES query in parentheses.
+
+Keywords: `education`, `ebnf`, `expressions`, `in`, `values`
+
+```sql
+SELECT (9 IN (VALUES (1), (9))) AS inside, (10 NOT IN (VALUES (1), (9))) AS outside
+```
+
+{{query:N26 · IN and NOT IN over a VALUES query}}
+
+#### N27 · EXISTS and NOT EXISTS
+
+EXISTS in the projection and NOT EXISTS in the same query, with a subquery that finds rows or does not.
+
+Keywords: `education`, `ebnf`, `expressions`, `exists`
+
+```sql
+SELECT EXISTS (SELECT 1 FROM campuses WHERE id_campus = 1) AS exists_value, NOT EXISTS (SELECT 1 FROM campuses WHERE id_campus = -1) AS does_not_exist
+```
+
+{{query:N27 · EXISTS and NOT EXISTS}}
+
+#### N28 · Quantified ANY, SOME and ALL
+
+The three quantifiers are tested with a VALUES or SELECT query and an equality comparison.
+
+Keywords: `education`, `ebnf`, `expressions`, `quantifiers`
+
+```sql
+SELECT (2 = ANY (VALUES (1), (2))) AS any_match, (2 = SOME (SELECT id_campus FROM campuses WHERE id_campus = 2)) AS some_match, (2 = ALL (VALUES (2), (2))) AS all_match
+```
+
+{{query:N28 · Quantified ANY, SOME and ALL}}
+
+#### N29 · Chained comparisons and NOT
+
+The chained comparison is evaluated left to right and NOT applies to the parenthesised comparison.
+
+Keywords: `education`, `ebnf`, `expressions`, `comparison`, `not`
+
+```sql
+SELECT (1 < 2) AS less, (1 = 1 = TRUE) AS chained_true, NOT (1 = 2) AS negated
+```
+
+{{query:N29 · Chained comparisons and NOT}}
+
+#### N30 · Searched CASE with a nested CASE
+
+A searched CASE contains another CASE in the THEN branch and tests a boolean column.
+
+Keywords: `education`, `ebnf`, `case`, `nesting`
+
+```sql
+SELECT CASE WHEN max_capacity > 0 THEN CASE WHEN is_main THEN 'active' ELSE 'inactive' END ELSE 'not positive' END AS result_class FROM campuses ORDER BY id_campus LIMIT 1
+```
+
+{{query:N30 · Searched CASE with a nested CASE}}
+
+#### N31 · Simple CASE and an ELSE branch with NULL
+
+The simple form compares the value with each WHEN; the searched form returns NULL as a compatible type.
+
+Keywords: `education`, `ebnf`, `case`
+
+```sql
+SELECT CASE 2 WHEN 1 THEN 'one' WHEN 2 THEN 'two' ELSE 'other' END AS single_quoted, CASE WHEN 1 = 1 THEN 'yes' ELSE NULL END AS with_null
+```
+
+{{query:N31 · Simple CASE and an ELSE branch with NULL}}
+
+#### N32 · Null-handling and conditional functions
+
+COALESCE and IFNULL choose the first non-null value; NULLIF returns NULL when they match; IF with a null condition chooses ELSE.
+
+Keywords: `education`, `ebnf`, `functions`, `nulls`
+
+```sql
+SELECT COALESCE(NULL, phone, 'no data') AS value, IFNULL(NULL, 0) AS zero, NULLIF(1, 1) AS equal_values, IF(NULL, 'yes', 'no') AS null_condition FROM campuses ORDER BY id_campus LIMIT 1
+```
+
+{{query:N32 · Null-handling and conditional functions}}
+
+#### N33 · GROUP_CONCAT with options in non-canonical order
+
+SEPARATOR is written before TOP and ORDER BY; the options may appear in any order inside the call.
+
+Keywords: `education`, `ebnf`, `aggregation`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT name SEPARATOR '|' TOP 2 ORDER BY name DESC) AS list_text FROM campuses
+```
+
+{{query:N33 · GROUP_CONCAT with options in non-canonical order}}
+
+#### N34 · GROUP_CONCAT with its name in brackets
+
+The name GROUP_CONCAT is also recognised in brackets, because the parser compares its value case-insensitively.
+
+Keywords: `education`, `ebnf`, `aggregation`, `group-concat`, `brackets`
+
+```sql
+SELECT [GROUP_CONCAT](name ORDER BY name ASC SEPARATOR '; ') AS list_text FROM campuses
+```
+
+{{query:N34 · GROUP_CONCAT with its name in brackets}}
+
+#### N35 · Aggregates with DISTINCT
+
+COUNT, SUM and AVG with DISTINCT inside the call; the three aggregates are tested with the modifier.
+
+Keywords: `education`, `ebnf`, `aggregation`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT city) AS categories, SUM(DISTINCT max_capacity) AS sum_values, AVG(DISTINCT max_capacity) AS average FROM campuses
+```
+
+{{query:N35 · Aggregates with DISTINCT}}
+
+#### N36 · Explicit LEFT OUTER JOIN
+
+The optional OUTER word of LEFT JOIN is written explicitly and unmatched rows keep their left side.
+
+Keywords: `education`, `ebnf`, `join`, `left`
+
+```sql
+SELECT t.id_campus AS id, c.id_building AS child FROM campuses AS t LEFT OUTER JOIN buildings AS c ON c.id_campus = t.id_campus ORDER BY t.id_campus, c.id_building LIMIT 4
+```
+
+{{query:N36 · Explicit LEFT OUTER JOIN}}
+
+#### N37 · Explicit RIGHT OUTER JOIN
+
+The optional OUTER word of RIGHT JOIN is written explicitly and unmatched rows keep their right side.
+
+Keywords: `education`, `ebnf`, `join`, `right`
+
+```sql
+SELECT t.id_campus AS id, c.id_building AS child FROM campuses AS t RIGHT OUTER JOIN buildings AS c ON c.id_campus = t.id_campus ORDER BY c.id_building, t.id_campus LIMIT 4
+```
+
+{{query:N37 · Explicit RIGHT OUTER JOIN}}
+
+#### N38 · JOIN without INNER
+
+JOIN without the word INNER is equivalent to an INNER JOIN and ON is still mandatory.
+
+Keywords: `education`, `ebnf`, `join`, `inner`
+
+```sql
+SELECT t.id_campus AS id, c.id_building AS child FROM campuses AS t JOIN buildings AS c ON c.id_campus = t.id_campus ORDER BY t.id_campus, c.id_building LIMIT 3
+```
+
+{{query:N38 · JOIN without INNER}}
+
+#### N39 · EXCEPT DISTINCT with ORDER BY
+
+EXCEPT with explicit DISTINCT removes value 2 and sorts the combined result by its first column.
+
+Keywords: `education`, `ebnf`, `set-operations`, `except`
+
+```sql
+SELECT id_campus AS n FROM campuses WHERE id_campus IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1
+```
+
+{{query:N39 · EXCEPT DISTINCT with ORDER BY}}
+
+#### N40 · INTERSECT DISTINCT with ORDER BY
+
+INTERSECT with explicit DISTINCT keeps the common identifiers and sorts the intersection.
+
+Keywords: `education`, `ebnf`, `set-operations`, `intersect`
+
+```sql
+SELECT id_campus AS n FROM campuses WHERE id_campus <= 3 INTERSECT DISTINCT SELECT id_campus FROM campuses WHERE id_campus >= 2 ORDER BY 1
+```
+
+{{query:N40 · INTERSECT DISTINCT with ORDER BY}}
+
+#### N41 · UNION ALL between VALUES and SELECT
+
+The left operand is a VALUES query, the right one a SELECT, and the final ORDER BY acts on the union.
+
+Keywords: `education`, `ebnf`, `set-operations`, `union`, `values`
+
+```sql
+VALUES (10), (20) UNION ALL SELECT id_campus FROM campuses WHERE id_campus = 1 ORDER BY 1 DESC LIMIT 3
+```
+
+{{query:N41 · UNION ALL between VALUES and SELECT}}
+
+#### N42 · Correlated scalar subquery
+
+The subquery counts the children of each outer row using alias t from inside.
+
+Keywords: `education`, `ebnf`, `subqueries`, `correlation`
+
+```sql
+SELECT t.id_campus AS id, (SELECT COUNT(*) FROM buildings AS c WHERE c.id_campus = t.id_campus) AS children FROM campuses AS t ORDER BY t.id_campus LIMIT 3
+```
+
+{{query:N42 · Correlated scalar subquery}}
+
+#### N43 · Table name qualifying columns
+
+Columns are qualified with the table name in SELECT and ORDER BY, without an alias.
+
+Keywords: `education`, `ebnf`, `select`, `qualification`
+
+```sql
+SELECT campuses.id_campus AS id FROM campuses ORDER BY campuses.id_campus LIMIT 1
+```
+
+{{query:N43 · Table name qualifying columns}}
+
+#### N44 · PIVOT with FILTER (WHERE) and totals
+
+Two conditional measures with FILTER: one counts rows with a positive number and the other sums only rows where the boolean is true.
+
+Keywords: `education`, `ebnf`, `pivot`, `filter`, `totals`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) FILTER (WHERE max_capacity > 0) AS positive_rows, SUM(max_capacity) FILTER (WHERE is_main) AS active_total TOTALS ON ROWS GRAND ON COLUMNS GRAND
+```
+
+{{query:N44 · PIVOT with FILTER (WHERE) and totals}}
+
+#### N45 · PIVOT with a DISTINCT aggregate and FILTER
+
+A DISTINCT aggregate can carry FILTER; distinct non-negative numeric values are counted.
+
+Keywords: `education`, `ebnf`, `pivot`, `filter`, `distinct`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(DISTINCT max_capacity) FILTER (WHERE max_capacity >= 0) AS distinct_values
+```
+
+{{query:N45 · PIVOT with a DISTINCT aggregate and FILTER}}
+
+#### N46 · TOTALS ALL with label, ONLY and COMPUTE
+
+ALL combines its options: POSITION BEFORE, its own label, ONLY on one measure and computation from the source.
+
+Keywords: `education`, `ebnf`, `pivot`, `totals`, `only`
+
+```sql
+PIVOT FROM campuses ROWS city, name COLUMNS is_main VALUES COUNT(*) AS n, SUM(max_capacity) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE
+```
+
+{{query:N46 · TOTALS ALL with label, ONLY and COMPUTE}}
+
+#### N47 · Options of a total in free order
+
+The AS, ONLY and POSITION options of a total are written in an unusual order and must be read the same way.
+
+Keywords: `education`, `ebnf`, `pivot`, `totals`
+
+```sql
+PIVOT FROM campuses ROWS city, name COLUMNS is_main VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total rows' ONLY n POSITION BEFORE
+```
+
+{{query:N47 · Options of a total in free order}}
+
+#### N48 · LIMIT without RANKED BY using the axis ORDER BY
+
+Without RANKED BY, LIMIT applies the same axis ORDER BY and leaves the first two categories.
+
+Keywords: `education`, `ebnf`, `pivot`, `limit`, `order-by`
+
+```sql
+PIVOT FROM campuses ROWS city ORDER BY city DESC LIMIT 2 COLUMNS is_main VALUES COUNT(*) AS n
+```
+
+{{query:N48 · LIMIT without RANKED BY using the axis ORDER BY}}
+
+#### N49 · LIMIT with a range parameter
+
+The LIMIT value is a range parameter; the test uses the first default value.
+
+Keywords: `education`, `ebnf`, `pivot`, `limit`, `parameters`
+
+```sql
+PIVOT FROM campuses ROWS city ORDER BY city LIMIT {{ 1..2 }} COLUMNS is_main VALUES COUNT(*) AS n
+```
+
+{{query:N49 · LIMIT with a range parameter}}
+
+#### N50 · FILL with a range parameter
+
+A measure fill accepts a parameter; the test uses the first value of the range.
+
+Keywords: `education`, `ebnf`, `pivot`, `fill`, `parameters`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES AVG(max_capacity) AS average FILL {{ 0..1 }}
+```
+
+{{query:N50 · FILL with a range parameter}}
+
+#### N51 · FILL with a negative decimal number
+
+NO_DATA accepts a signed number with a decimal part as its fill value.
+
+Keywords: `education`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES AVG(max_capacity) AS average DEFAULT FILL NO_DATA -0.5
+```
+
+{{query:N51 · FILL with a negative decimal number}}
+
+#### N52 · Fill with both cases in reverse order
+
+NULL_RESULT is written before NO_DATA; each case keeps its own value.
+
+Keywords: `education`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES AVG(max_capacity) AS average DEFAULT FILL NULL_RESULT 'null' NO_DATA 'empty'
+```
+
+{{query:N52 · Fill with both cases in reverse order}}
+
+#### N53 · KEEP over a measure alias
+
+The KEEP predicate uses the n alias of the COUNT(*) measure to keep categories with more than one row.
+
+Keywords: `education`, `ebnf`, `pivot`, `keep`, `alias`
+
+```sql
+PIVOT FROM campuses ROWS city KEEP n > 1 COLUMNS is_main VALUES COUNT(*) AS n
+```
+
+{{query:N53 · KEEP over a measure alias}}
+
+#### N54 · PIVOT aliases colliding with reserved words
+
+The rows, values and limit aliases are written in brackets because inside PIVOT they are reserved words.
+
+Keywords: `education`, `ebnf`, `pivot`, `alias`, `brackets`
+
+```sql
+PIVOT FROM campuses ROWS city AS [rows] COLUMNS is_main AS [values] VALUES COUNT(*) AS [limit]
+```
+
+{{query:N54 · PIVOT aliases colliding with reserved words}}
+
+#### N55 · PIVOT from a derived VALUES table
+
+The PIVOT source is a derived VALUES table with its columns named in parentheses.
+
+Keywords: `education`, `ebnf`, `pivot`, `values`, `derived-table`
+
+```sql
+PIVOT FROM (VALUES ('x', 1), ('x', 2), ('y', 1)) AS v (letter, number) ROWS letter COLUMNS number VALUES COUNT(*) AS c
+```
+
+{{query:N55 · PIVOT from a derived VALUES table}}
+
+#### N56 · PIVOT with comments and semicolon
+
+The PIVOT carries comments before and inside FROM and ends with a semicolon.
+
+Keywords: `education`, `ebnf`, `pivot`, `comments`
+
+```sql
+-- origen con comentario
+PIVOT FROM campuses /* filtro */ ROWS city COLUMNS is_main VALUES COUNT(*) AS n;
+```
+
+{{query:N56 · PIVOT with comments and semicolon}}
+
+#### N57 · PIVOT with nested CONCAT
+
+A CONCAT measure contains another CONCAT call as an argument and composes the text with COUNT(*).
+
+Keywords: `education`, `ebnf`, `pivot`, `concat`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES CONCAT('n=', CONCAT(COUNT(*))) AS phrase
+```
+
+{{query:N57 · PIVOT with nested CONCAT}}
+
+#### N58 · SHOW without alias
+
+SHOW percentage of the grand total in a measure with no explicit alias; the engine derives its name.
+
+Keywords: `education`, `ebnf`, `pivot`, `show`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL
+```
+
+{{query:N58 · SHOW without alias}}
+
+#### N59 · PIVOT with a null label and hiding
+
+One axis labels its null member with NULLS AS and the other hides it with NULLS HIDE.
+
+Keywords: `education`, `ebnf`, `pivot`, `nulls`
+
+```sql
+PIVOT FROM campuses ROWS city NULLS AS '(no city)' COLUMNS is_main NULLS HIDE VALUES COUNT(*) AS n
+```
+
+{{query:N59 · PIVOT with a null label and hiding}}
+
+#### N60 · PIVOT from a derived subquery
+
+The PIVOT source is a subquery with an alias, a filter and two renamed columns.
+
+Keywords: `education`, `ebnf`, `pivot`, `subquery`
+
+```sql
+PIVOT FROM (SELECT city AS group_name, is_main AS active FROM campuses WHERE max_capacity > 0) AS t ROWS group_name COLUMNS active VALUES COUNT(*) AS n
+```
+
+{{query:N60 · PIVOT from a derived subquery}}
+
+#### N61 · TOTALS ALL with COMPUTE FROM SOURCE
+
+TOTALS ALL with no other options walks every level of both axes and COMPUTE FROM SOURCE recomputes the totals from the whole source.
+
+Keywords: `education`, `ebnf`, `pivot`, `totals`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE
+```
+
+{{query:N61 · TOTALS ALL with COMPUTE FROM SOURCE}}
+
+#### N62 · GROUP_CONCAT with two order keys and NULLS LAST
+
+The call combines DISTINCT, TOP, two ORDER BY keys (one with NULLS LAST) and SEPARATOR; each option appears only once.
+
+Keywords: `education`, `ebnf`, `aggregation`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC, city ASC NULLS LAST SEPARATOR ',') AS list_text FROM campuses
+```
+
+{{query:N62 · GROUP_CONCAT with two order keys and NULLS LAST}}
+
+#### N63 · PIVOT with FILTER inside an arithmetic measure
+
+A measure doubles a COUNT(*) conditioned with FILTER (WHERE expression); the condition cannot be empty.
+
+Keywords: `education`, `ebnf`, `pivot`, `filter`
+
+```sql
+PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) FILTER (WHERE max_capacity > 0) * 2 AS double_positives
+```
+
+{{query:N63 · PIVOT with FILTER inside an arithmetic measure}}
+
+#### N64 · COUNT DISTINCT over a CASE expression
+
+COUNT(DISTINCT expression) accepts a CASE expression; it counts the categories of rows with the true boolean.
+
+Keywords: `education`, `ebnf`, `aggregation`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT CASE WHEN is_main THEN city END) AS active_categories, COUNT(*) AS rows_count FROM campuses
+```
+
+{{query:N64 · COUNT DISTINCT over a CASE expression}}
 
 ## Scripts
 

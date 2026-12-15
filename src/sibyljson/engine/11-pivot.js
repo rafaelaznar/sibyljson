@@ -562,6 +562,7 @@
           return totals;
         }
         totals.mode = "axes";
+        let anySpec = false;
         while (!this.atEnd() && !this.peekPunct(";")) {
           if (this.peekWord("DEFAULT") || this.peekWord("TOTALS")) {
             break;
@@ -597,6 +598,10 @@
           if (!any) {
             this.error(this.peek(), "pivot.parse.expected", { expected: "GRAND or SUBTOTAL BY", found: this.describe(this.peek()) });
           }
+          anySpec = true;
+        }
+        if (!anySpec) {
+          this.error(this.peek(), "pivot.parse.expected", { expected: "ALL or ON ROWS/COLUMNS", found: this.describe(this.peek()) });
         }
         return totals;
       }
@@ -863,6 +868,9 @@
           }
           if (cursor.pos >= cursor.end) {
             this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.aggregate");
+          }
+          if (cursor.pos === filterStart) {
+            this.error(this.tokens[cursor.pos] || nameToken, "pivot.parse.expected", { expected: "an expression after WHERE", found: this.describe(this.tokens[cursor.pos]) });
           }
           filter = this.expression(filterStart, cursor.pos);
           cursor.pos += 1; // closing parenthesis of FILTER
@@ -3332,4 +3340,3 @@
         return result + code.slice(cursor);
       },
     };
-

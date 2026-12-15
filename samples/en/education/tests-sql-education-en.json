@@ -21,7 +21,8 @@
     "Reuse",
     "E · Views",
     "H · Scripts as tables",
-    "I · Parameters"
+    "I · Parameters",
+    "N · EBNF limit cases"
   ],
   "folderParents": {
     "Relations and sets": "Queries and analysis",
@@ -13203,6 +13204,2134 @@
       },
       "folder": "M · Aliases",
       "color": "#e6e6e6"
+    },
+    {
+      "name": "N01 · Block and line comments between tokens",
+      "description": "A block comment opens the query and a line comment cuts the column list; the engine must ignore both and return the first two rows by identifier.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "lexicon",
+        "comments"
+      ],
+      "sql": "/* cabecera */ SELECT t.id_campus AS id, t.name AS name -- fin de línea\nFROM campuses AS t ORDER BY t.id_campus LIMIT 2",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "name"
+        ],
+        "rows": [
+          [
+            1,
+            "North Campus"
+          ],
+          [
+            2,
+            "South Campus"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N02 · Block comment without nesting",
+      "description": "Block comments do not nest: the first */ closes the comment and the two numbers remain as expressions.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "lexicon",
+        "comments"
+      ],
+      "sql": "SELECT /* a /* b */ 1 AS one, 2 AS two",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "one",
+          "two"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N03 · Doubled quotes and empty string",
+      "description": "Doubled quotes inside single- and double-quoted strings, and an empty string; quotes are escaped by doubling them.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "lexicon",
+        "strings"
+      ],
+      "sql": "SELECT 'a''b' AS single_quoted, \"c\"\"d\" AS double_quoted, '' AS empty_text",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "single_quoted",
+          "double_quoted",
+          "empty_text"
+        ],
+        "rows": [
+          [
+            "a'b",
+            "c\"d",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N04 · Bracketed identifiers with a space and a reserved word",
+      "description": "A table alias and a column alias in brackets, one of them a reserved word, and a qualified column written in brackets.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "lexicon",
+        "brackets",
+        "alias"
+      ],
+      "sql": "SELECT [select].[name] AS [two words] FROM campuses AS [select] ORDER BY [select].[id_campus] LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "two words"
+        ],
+        "rows": [
+          [
+            "North Campus"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N05 · Lexical forms of numbers",
+      "description": "A decimal part without an integer, a trailing point and leading zeros: the three forms the lexer accepts.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "lexicon",
+        "numbers"
+      ],
+      "sql": "SELECT .5 AS half, 1. AS trailing_point, 0002 AS leading_zeros",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "half",
+          "trailing_point",
+          "leading_zeros"
+        ],
+        "rows": [
+          [
+            0.5,
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N06 · Chained unary signs",
+      "description": "Two unary signs in a row over a numeric column; the last applies first and the first decides the final sign.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "unary"
+      ],
+      "sql": "SELECT - -max_capacity AS double_minus, + +max_capacity AS double_plus FROM campuses ORDER BY id_campus LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "double_minus",
+          "double_plus"
+        ],
+        "rows": [
+          [
+            4500,
+            4500
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N07 · Alternative comparison operators",
+      "description": "The operators == and != are read as = and <>; <= and >= are also checked on literals.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "comparison"
+      ],
+      "sql": "SELECT (1 == 1) AS double_equals, (1 != 2) AS different, (2 <> 2) AS different_angle, (3 <= 3) AS less_equal, (1 >= 2) AS greater_equal",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "double_equals",
+          "different",
+          "different_angle",
+          "less_equal",
+          "greater_equal"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            false,
+            true,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N08 · Concatenation, arithmetic precedence and modulo",
+      "description": "Concatenation of text and number, parentheses forcing precedence, modulo and concatenation with NULL.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "concatenation",
+        "arithmetic"
+      ],
+      "sql": "SELECT 'a' || 1 AS text_and_number, (1 + 2) * 3 AS precedence, 7 % 4 AS remainder, NULL || 'x' AS concat_null",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "text_and_number",
+          "precedence",
+          "remainder",
+          "concat_null"
+        ],
+        "rows": [
+          [
+            "a1",
+            9,
+            3,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N09 · Three-valued logic",
+      "description": "OR, AND and NOT combined with NULL: the three results that are not simply true.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "nulls"
+      ],
+      "sql": "SELECT (NULL OR TRUE) AS or_true, (FALSE AND NULL) AS and_false, NOT NULL AS not_null",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "or_true",
+          "and_false",
+          "not_null"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N10 · Final semicolon followed by a comment",
+      "description": "The query ends with a semicolon and then a line comment; nothing else may follow.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "lexicon",
+        "semicolon"
+      ],
+      "sql": "SELECT id_campus AS id FROM campuses ORDER BY id_campus LIMIT 1; -- comentario final",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N11 · DISTINCT without FROM",
+      "description": "A DISTINCT query without FROM works over a single row and needs no tables.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "select",
+        "distinct",
+        "sin-from"
+      ],
+      "sql": "SELECT DISTINCT 1 AS one, 'x' AS letter",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "one",
+          "letter"
+        ],
+        "rows": [
+          [
+            1,
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N12 · Scalar functions without FROM",
+      "description": "Calls to scalar functions and to IF in a query without FROM, all with literals.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "functions",
+        "sin-from"
+      ],
+      "sql": "SELECT ABS(-3) AS absolute, UPPER('hola') AS upper_text, SUBSTR('abcdef', 2, 2) AS slice, IF(1 = 1, 'yes', 'no') AS conditional",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "absolute",
+          "upper_text",
+          "slice",
+          "conditional"
+        ],
+        "rows": [
+          [
+            3,
+            "HOLA",
+            "bc",
+            "yes"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N13 · Scalar subquery with SELECT and with VALUES",
+      "description": "Two scalar subqueries in the projection: one counts rows and the other is a VALUES query.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "subqueries",
+        "values"
+      ],
+      "sql": "SELECT (SELECT COUNT(*) FROM campuses) AS total, (VALUES (2 + 3)) AS five",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "total",
+          "five"
+        ],
+        "rows": [
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N14 · Qualified star with a table alias",
+      "description": "The table alias star expands to every column of the source and is ordered by the identifier.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "select",
+        "star",
+        "alias"
+      ],
+      "sql": "SELECT t.* FROM campuses AS t ORDER BY t.id_campus LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id_campus",
+          "name",
+          "city",
+          "country",
+          "max_capacity",
+          "is_main",
+          "phone",
+          "founded_year"
+        ],
+        "rows": [
+          [
+            1,
+            "North Campus",
+            "Madrid",
+            "Spain",
+            4500,
+            true,
+            "910111222",
+            1968
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N15 · Derived VALUES table with column aliases",
+      "description": "A derived VALUES table declares two column names and is sorted by the second.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "values",
+        "derived-table"
+      ],
+      "sql": "SELECT v.letter AS letter, v.number AS number FROM (VALUES ('b', 2), ('a', 1)) AS v (letter, number) ORDER BY v.number",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letter",
+          "number"
+        ],
+        "rows": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N16 · VALUES query with ORDER BY and LIMIT",
+      "description": "The VALUES query uses the implicit name column1 to sort and cut the result.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "values",
+        "order-by",
+        "limit"
+      ],
+      "sql": "VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N17 · Derived subquery with alias",
+      "description": "A subquery in FROM with its mandatory alias is read as a table and exposes column n.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "subqueries",
+        "derived-table"
+      ],
+      "sql": "SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM campuses) AS t",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N18 · Projection alias used in WHERE",
+      "description": "WHERE filters by the miles alias defined in SELECT; this is the dialect extension for output aliases.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "alias",
+        "where"
+      ],
+      "sql": "SELECT max_capacity / 1000 AS thousands, id_campus AS id FROM campuses WHERE thousands >= 1 ORDER BY id LIMIT 2",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "thousands",
+          "id"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            2.8,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N19 · HAVING without GROUP BY",
+      "description": "HAVING without GROUP BY filters the single global group formed by all rows.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "having"
+      ],
+      "sql": "SELECT COUNT(*) AS rows_count FROM campuses HAVING COUNT(*) > 0",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "rows_count"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N20 · GROUP BY with an expression",
+      "description": "GROUP BY repeats the SELECT expression and groups by the first letter of the category.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "group-by"
+      ],
+      "sql": "SELECT SUBSTR(city, 1, 1) AS initial, COUNT(*) AS rows_count FROM campuses GROUP BY SUBSTR(city, 1, 1) ORDER BY initial",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "initial",
+          "rows_count"
+        ],
+        "rows": [
+          [
+            "B",
+            1
+          ],
+          [
+            "M",
+            1
+          ],
+          [
+            "S",
+            1
+          ],
+          [
+            "V",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N21 · ORDER BY with DESC and NULLS LAST",
+      "description": "Nulls must go last even though the direction is descending, and the identifier breaks ties.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "order-by",
+        "nulls"
+      ],
+      "sql": "SELECT phone AS value, id_campus AS id FROM campuses ORDER BY phone DESC NULLS LAST, id_campus",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "value",
+          "id"
+        ],
+        "rows": [
+          [
+            "954333444",
+            2
+          ],
+          [
+            "910111222",
+            1
+          ],
+          [
+            "601555666",
+            4
+          ],
+          [
+            null,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N22 · ORDER BY by position and by alias",
+      "description": "The first key sorts by position 2 of the result and the second by the etiqueta alias.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "order-by",
+        "alias"
+      ],
+      "sql": "SELECT name AS label, max_capacity AS number FROM campuses ORDER BY 2 DESC, label ASC LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "label",
+          "number"
+        ],
+        "rows": [
+          [
+            "North Campus",
+            4500
+          ],
+          [
+            "Andean Campus",
+            3200
+          ],
+          [
+            "South Campus",
+            2800
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N23 · Limit zero",
+      "description": "A LIMIT 0 returns no rows even though the query is valid.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "limit"
+      ],
+      "sql": "SELECT id_campus AS id FROM campuses ORDER BY id_campus LIMIT 0",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N24 · NOT BETWEEN, NOT LIKE and ESCAPE",
+      "description": "The negated BETWEEN, the negated LIKE and the escape character with a literal underscore versus the wildcard are tested.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "between",
+        "like"
+      ],
+      "sql": "SELECT (5 NOT BETWEEN 1 AND 3) AS out_of_range, ('abc' NOT LIKE 'a%') AS not_starts, ('a_c' LIKE 'a!_c' ESCAPE '!') AS literal_underscore, ('abc' LIKE 'a_c') AS wildcard",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "out_of_range",
+          "not_starts",
+          "literal_underscore",
+          "wildcard"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N25 · IN and NOT IN with expressions and NULL",
+      "description": "The IN list accepts expressions; a NULL inside the list leaves the result as NULL.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "in"
+      ],
+      "sql": "SELECT (2 IN (1, 1 + 1, 3)) AS inside, (2 NOT IN (1, 3)) AS outside, (NULL IN (1, 2)) AS null_value",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "inside",
+          "outside",
+          "null_value"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N26 · IN and NOT IN over a VALUES query",
+      "description": "The right side of IN is a VALUES query in parentheses.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "in",
+        "values"
+      ],
+      "sql": "SELECT (9 IN (VALUES (1), (9))) AS inside, (10 NOT IN (VALUES (1), (9))) AS outside",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "inside",
+          "outside"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N27 · EXISTS and NOT EXISTS",
+      "description": "EXISTS in the projection and NOT EXISTS in the same query, with a subquery that finds rows or does not.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "exists"
+      ],
+      "sql": "SELECT EXISTS (SELECT 1 FROM campuses WHERE id_campus = 1) AS exists_value, NOT EXISTS (SELECT 1 FROM campuses WHERE id_campus = -1) AS does_not_exist",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "exists_value",
+          "does_not_exist"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N28 · Quantified ANY, SOME and ALL",
+      "description": "The three quantifiers are tested with a VALUES or SELECT query and an equality comparison.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "quantifiers"
+      ],
+      "sql": "SELECT (2 = ANY (VALUES (1), (2))) AS any_match, (2 = SOME (SELECT id_campus FROM campuses WHERE id_campus = 2)) AS some_match, (2 = ALL (VALUES (2), (2))) AS all_match",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "any_match",
+          "some_match",
+          "all_match"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N29 · Chained comparisons and NOT",
+      "description": "The chained comparison is evaluated left to right and NOT applies to the parenthesised comparison.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "expressions",
+        "comparison",
+        "not"
+      ],
+      "sql": "SELECT (1 < 2) AS less, (1 = 1 = TRUE) AS chained_true, NOT (1 = 2) AS negated",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "less",
+          "chained_true",
+          "negated"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N30 · Searched CASE with a nested CASE",
+      "description": "A searched CASE contains another CASE in the THEN branch and tests a boolean column.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "case",
+        "nesting"
+      ],
+      "sql": "SELECT CASE WHEN max_capacity > 0 THEN CASE WHEN is_main THEN 'active' ELSE 'inactive' END ELSE 'not positive' END AS result_class FROM campuses ORDER BY id_campus LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "result_class"
+        ],
+        "rows": [
+          [
+            "active"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N31 · Simple CASE and an ELSE branch with NULL",
+      "description": "The simple form compares the value with each WHEN; the searched form returns NULL as a compatible type.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "case"
+      ],
+      "sql": "SELECT CASE 2 WHEN 1 THEN 'one' WHEN 2 THEN 'two' ELSE 'other' END AS single_quoted, CASE WHEN 1 = 1 THEN 'yes' ELSE NULL END AS with_null",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "single_quoted",
+          "with_null"
+        ],
+        "rows": [
+          [
+            "two",
+            "yes"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N32 · Null-handling and conditional functions",
+      "description": "COALESCE and IFNULL choose the first non-null value; NULLIF returns NULL when they match; IF with a null condition chooses ELSE.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "functions",
+        "nulls"
+      ],
+      "sql": "SELECT COALESCE(NULL, phone, 'no data') AS value, IFNULL(NULL, 0) AS zero, NULLIF(1, 1) AS equal_values, IF(NULL, 'yes', 'no') AS null_condition FROM campuses ORDER BY id_campus LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "value",
+          "zero",
+          "equal_values",
+          "null_condition"
+        ],
+        "rows": [
+          [
+            "910111222",
+            0,
+            null,
+            "no"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N33 · GROUP_CONCAT with options in non-canonical order",
+      "description": "SEPARATOR is written before TOP and ORDER BY; the options may appear in any order inside the call.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT name SEPARATOR '|' TOP 2 ORDER BY name DESC) AS list_text FROM campuses",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "list_text"
+        ],
+        "rows": [
+          [
+            "South Campus|Seaside Campus"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N34 · GROUP_CONCAT with its name in brackets",
+      "description": "The name GROUP_CONCAT is also recognised in brackets, because the parser compares its value case-insensitively.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "group-concat",
+        "brackets"
+      ],
+      "sql": "SELECT [GROUP_CONCAT](name ORDER BY name ASC SEPARATOR '; ') AS list_text FROM campuses",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "list_text"
+        ],
+        "rows": [
+          [
+            "Andean Campus; North Campus; Seaside Campus; South Campus"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N35 · Aggregates with DISTINCT",
+      "description": "COUNT, SUM and AVG with DISTINCT inside the call; the three aggregates are tested with the modifier.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT city) AS categories, SUM(DISTINCT max_capacity) AS sum_values, AVG(DISTINCT max_capacity) AS average FROM campuses",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "categories",
+          "sum_values",
+          "average"
+        ],
+        "rows": [
+          [
+            4,
+            12400,
+            3100
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N36 · Explicit LEFT OUTER JOIN",
+      "description": "The optional OUTER word of LEFT JOIN is written explicitly and unmatched rows keep their left side.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "join",
+        "left"
+      ],
+      "sql": "SELECT t.id_campus AS id, c.id_building AS child FROM campuses AS t LEFT OUTER JOIN buildings AS c ON c.id_campus = t.id_campus ORDER BY t.id_campus, c.id_building LIMIT 4",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "child"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N37 · Explicit RIGHT OUTER JOIN",
+      "description": "The optional OUTER word of RIGHT JOIN is written explicitly and unmatched rows keep their right side.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "join",
+        "right"
+      ],
+      "sql": "SELECT t.id_campus AS id, c.id_building AS child FROM campuses AS t RIGHT OUTER JOIN buildings AS c ON c.id_campus = t.id_campus ORDER BY c.id_building, t.id_campus LIMIT 4",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "child"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N38 · JOIN without INNER",
+      "description": "JOIN without the word INNER is equivalent to an INNER JOIN and ON is still mandatory.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "join",
+        "inner"
+      ],
+      "sql": "SELECT t.id_campus AS id, c.id_building AS child FROM campuses AS t JOIN buildings AS c ON c.id_campus = t.id_campus ORDER BY t.id_campus, c.id_building LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "child"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N39 · EXCEPT DISTINCT with ORDER BY",
+      "description": "EXCEPT with explicit DISTINCT removes value 2 and sorts the combined result by its first column.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "set-operations",
+        "except"
+      ],
+      "sql": "SELECT id_campus AS n FROM campuses WHERE id_campus IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N40 · INTERSECT DISTINCT with ORDER BY",
+      "description": "INTERSECT with explicit DISTINCT keeps the common identifiers and sorts the intersection.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "set-operations",
+        "intersect"
+      ],
+      "sql": "SELECT id_campus AS n FROM campuses WHERE id_campus <= 3 INTERSECT DISTINCT SELECT id_campus FROM campuses WHERE id_campus >= 2 ORDER BY 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N41 · UNION ALL between VALUES and SELECT",
+      "description": "The left operand is a VALUES query, the right one a SELECT, and the final ORDER BY acts on the union.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "set-operations",
+        "union",
+        "values"
+      ],
+      "sql": "VALUES (10), (20) UNION ALL SELECT id_campus FROM campuses WHERE id_campus = 1 ORDER BY 1 DESC LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            20
+          ],
+          [
+            10
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N42 · Correlated scalar subquery",
+      "description": "The subquery counts the children of each outer row using alias t from inside.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "subqueries",
+        "correlation"
+      ],
+      "sql": "SELECT t.id_campus AS id, (SELECT COUNT(*) FROM buildings AS c WHERE c.id_campus = t.id_campus) AS children FROM campuses AS t ORDER BY t.id_campus LIMIT 3",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "children"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N43 · Table name qualifying columns",
+      "description": "Columns are qualified with the table name in SELECT and ORDER BY, without an alias.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "select",
+        "qualification"
+      ],
+      "sql": "SELECT campuses.id_campus AS id FROM campuses ORDER BY campuses.id_campus LIMIT 1",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N44 · PIVOT with FILTER (WHERE) and totals",
+      "description": "Two conditional measures with FILTER: one counts rows with a positive number and the other sums only rows where the boolean is true.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "filter",
+        "totals"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) FILTER (WHERE max_capacity > 0) AS positive_rows, SUM(max_capacity) FILTER (WHERE is_main) AS active_total TOTALS ON ROWS GRAND ON COLUMNS GRAND",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false · positive_rows",
+          "false · active_total",
+          "true · positive_rows",
+          "true · active_total",
+          "Grand total · positive_rows",
+          "Grand total · active_total"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            null,
+            1,
+            4500,
+            1,
+            4500
+          ],
+          [
+            "Seville",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Grand total",
+            3,
+            null,
+            1,
+            4500,
+            4,
+            4500
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N45 · PIVOT with a DISTINCT aggregate and FILTER",
+      "description": "A DISTINCT aggregate can carry FILTER; distinct non-negative numeric values are counted.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "filter",
+        "distinct"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(DISTINCT max_capacity) FILTER (WHERE max_capacity >= 0) AS distinct_values",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Seville",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N46 · TOTALS ALL with label, ONLY and COMPUTE",
+      "description": "ALL combines its options: POSITION BEFORE, its own label, ONLY on one measure and computation from the source.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "totals",
+        "only"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city, name COLUMNS is_main VALUES COUNT(*) AS n, SUM(max_capacity) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "name",
+          "Total · n",
+          "Total · total",
+          "false · n",
+          "false · total",
+          "true · n",
+          "true · total"
+        ],
+        "rows": [
+          [
+            "Total",
+            "",
+            4,
+            null,
+            3,
+            null,
+            1,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Bogota",
+            "Andean Campus",
+            1,
+            null,
+            1,
+            3200,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            "North Campus",
+            1,
+            null,
+            null,
+            null,
+            1,
+            4500
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Seville",
+            "South Campus",
+            1,
+            null,
+            1,
+            2800,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Valencia",
+            "Seaside Campus",
+            1,
+            null,
+            1,
+            1900,
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N47 · Options of a total in free order",
+      "description": "The AS, ONLY and POSITION options of a total are written in an unusual order and must be read the same way.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "totals"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city, name COLUMNS is_main VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total rows' ONLY n POSITION BEFORE",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "name",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Total rows",
+            "",
+            3,
+            1,
+            4
+          ],
+          [
+            "Bogota",
+            "Andean Campus",
+            1,
+            null,
+            1
+          ],
+          [
+            "Madrid",
+            "North Campus",
+            null,
+            1,
+            1
+          ],
+          [
+            "Seville",
+            "South Campus",
+            1,
+            null,
+            1
+          ],
+          [
+            "Valencia",
+            "Seaside Campus",
+            1,
+            null,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N48 · LIMIT without RANKED BY using the axis ORDER BY",
+      "description": "Without RANKED BY, LIMIT applies the same axis ORDER BY and leaves the first two categories.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "limit",
+        "order-by"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city ORDER BY city DESC LIMIT 2 COLUMNS is_main VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Valencia",
+            1,
+            null
+          ],
+          [
+            "Seville",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N49 · LIMIT with a range parameter",
+      "description": "The LIMIT value is a range parameter; the test uses the first default value.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "limit",
+        "parameters"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city ORDER BY city LIMIT {{ 1..2 }} COLUMNS is_main VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N50 · FILL with a range parameter",
+      "description": "A measure fill accepts a parameter; the test uses the first value of the range.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "fill",
+        "parameters"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES AVG(max_capacity) AS average FILL {{ 0..1 }}",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            3200,
+            0
+          ],
+          [
+            "Madrid",
+            0,
+            4500
+          ],
+          [
+            "Seville",
+            2800,
+            0
+          ],
+          [
+            "Valencia",
+            1900,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N51 · FILL with a negative decimal number",
+      "description": "NO_DATA accepts a signed number with a decimal part as its fill value.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES AVG(max_capacity) AS average DEFAULT FILL NO_DATA -0.5",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            3200,
+            -0.5
+          ],
+          [
+            "Madrid",
+            -0.5,
+            4500
+          ],
+          [
+            "Seville",
+            2800,
+            -0.5
+          ],
+          [
+            "Valencia",
+            1900,
+            -0.5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N52 · Fill with both cases in reverse order",
+      "description": "NULL_RESULT is written before NO_DATA; each case keeps its own value.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES AVG(max_capacity) AS average DEFAULT FILL NULL_RESULT 'null' NO_DATA 'empty'",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            3200,
+            "empty"
+          ],
+          [
+            "Madrid",
+            "empty",
+            4500
+          ],
+          [
+            "Seville",
+            2800,
+            "empty"
+          ],
+          [
+            "Valencia",
+            1900,
+            "empty"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N53 · KEEP over a measure alias",
+      "description": "The KEEP predicate uses the n alias of the COUNT(*) measure to keep categories with more than one row.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "keep",
+        "alias"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city KEEP n > 1 COLUMNS is_main VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N54 · PIVOT aliases colliding with reserved words",
+      "description": "The rows, values and limit aliases are written in brackets because inside PIVOT they are reserved words.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "alias",
+        "brackets"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city AS [rows] COLUMNS is_main AS [values] VALUES COUNT(*) AS [limit]",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "rows",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Seville",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N55 · PIVOT from a derived VALUES table",
+      "description": "The PIVOT source is a derived VALUES table with its columns named in parentheses.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "values",
+        "derived-table"
+      ],
+      "sql": "PIVOT FROM (VALUES ('x', 1), ('x', 2), ('y', 1)) AS v (letter, number) ROWS letter COLUMNS number VALUES COUNT(*) AS c",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letter",
+          "1",
+          "2"
+        ],
+        "rows": [
+          [
+            "x",
+            1,
+            1
+          ],
+          [
+            "y",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N56 · PIVOT with comments and semicolon",
+      "description": "The PIVOT carries comments before and inside FROM and ends with a semicolon.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "comments"
+      ],
+      "sql": "-- origen con comentario\nPIVOT FROM campuses /* filtro */ ROWS city COLUMNS is_main VALUES COUNT(*) AS n;",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Seville",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N57 · PIVOT with nested CONCAT",
+      "description": "A CONCAT measure contains another CONCAT call as an argument and composes the text with COUNT(*).",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "concat"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES CONCAT('n=', CONCAT(COUNT(*))) AS phrase",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            "n=1",
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            "n=1"
+          ],
+          [
+            "Seville",
+            "n=1",
+            null
+          ],
+          [
+            "Valencia",
+            "n=1",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N58 · SHOW without alias",
+      "description": "SHOW percentage of the grand total in a measure with no explicit alias; the engine derives its name.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "show"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            0.25,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            0.25
+          ],
+          [
+            "Seville",
+            0.25,
+            null
+          ],
+          [
+            "Valencia",
+            0.25,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N59 · PIVOT with a null label and hiding",
+      "description": "One axis labels its null member with NULLS AS and the other hides it with NULLS HIDE.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "nulls"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city NULLS AS '(no city)' COLUMNS is_main NULLS HIDE VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Seville",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N60 · PIVOT from a derived subquery",
+      "description": "The PIVOT source is a subquery with an alias, a filter and two renamed columns.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "subquery"
+      ],
+      "sql": "PIVOT FROM (SELECT city AS group_name, is_main AS active FROM campuses WHERE max_capacity > 0) AS t ROWS group_name COLUMNS active VALUES COUNT(*) AS n",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "group_name",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Seville",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N61 · TOTALS ALL with COMPUTE FROM SOURCE",
+      "description": "TOTALS ALL with no other options walks every level of both axes and COMPUTE FROM SOURCE recomputes the totals from the whole source.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "totals"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            1,
+            null,
+            1
+          ],
+          [
+            "Madrid",
+            null,
+            1,
+            1
+          ],
+          [
+            "Seville",
+            1,
+            null,
+            1
+          ],
+          [
+            "Valencia",
+            1,
+            null,
+            1
+          ],
+          [
+            "Grand total",
+            3,
+            1,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N62 · GROUP_CONCAT with two order keys and NULLS LAST",
+      "description": "The call combines DISTINCT, TOP, two ORDER BY keys (one with NULLS LAST) and SEPARATOR; each option appears only once.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT name TOP 2 ORDER BY name DESC, city ASC NULLS LAST SEPARATOR ',') AS list_text FROM campuses",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "list_text"
+        ],
+        "rows": [
+          [
+            "South Campus,Seaside Campus"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N63 · PIVOT with FILTER inside an arithmetic measure",
+      "description": "A measure doubles a COUNT(*) conditioned with FILTER (WHERE expression); the condition cannot be empty.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "pivot",
+        "filter"
+      ],
+      "sql": "PIVOT FROM campuses ROWS city COLUMNS is_main VALUES COUNT(*) FILTER (WHERE max_capacity > 0) * 2 AS double_positives",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "city",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogota",
+            2,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            2
+          ],
+          [
+            "Seville",
+            2,
+            null
+          ],
+          [
+            "Valencia",
+            2,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N64 · COUNT DISTINCT over a CASE expression",
+      "description": "COUNT(DISTINCT expression) accepts a CASE expression; it counts the categories of rows with the true boolean.",
+      "keywords": [
+        "education",
+        "ebnf",
+        "aggregation",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT CASE WHEN is_main THEN city END) AS active_categories, COUNT(*) AS rows_count FROM campuses",
+      "folder": "N · EBNF limit cases",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "active_categories",
+          "rows_count"
+        ],
+        "rows": [
+          [
+            1,
+            4
+          ]
+        ]
+      }
     }
   ],
   "scripts": [

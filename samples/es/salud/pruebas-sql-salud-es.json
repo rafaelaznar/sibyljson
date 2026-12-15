@@ -21,7 +21,8 @@
     "Reutilización",
     "E · Vistas",
     "H · Scripts como tablas",
-    "I · Parámetros"
+    "I · Parámetros",
+    "N · Casos límite de la EBNF"
   ],
   "folderParents": {
     "Relaciones y conjuntos": "Consultas y análisis",
@@ -28793,6 +28794,2443 @@
       },
       "folder": "M · Alias",
       "color": "#e6e6e6"
+    },
+    {
+      "name": "N01 · Comentarios de bloque y de línea entre tokens",
+      "description": "Un comentario de bloque abre la consulta y uno de línea corta la lista de columnas; el motor debe ignorar ambos y devolver las dos primeras filas por identificador.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "lexico",
+        "comentarios"
+      ],
+      "sql": "/* cabecera */ SELECT t.id_hospital AS id, t.nombre AS nombre -- fin de línea\nFROM hospitales AS t ORDER BY t.id_hospital LIMIT 2",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "nombre"
+        ],
+        "rows": [
+          [
+            1,
+            "Hospital Universitario La Paz"
+          ],
+          [
+            2,
+            "Hospital Clínic de Barcelona"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N02 · Comentario de bloque sin anidamiento",
+      "description": "Los comentarios de bloque no se anidan: el primer */ cierra el comentario y los dos números quedan como expresiones.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "lexico",
+        "comentarios"
+      ],
+      "sql": "SELECT /* a /* b */ 1 AS uno, 2 AS dos",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "uno",
+          "dos"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N03 · Comillas dobladas y texto vacío",
+      "description": "Comillas dobladas dentro de textos con comilla simple y doble, y un texto vacío; las comillas se escapan duplicándolas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "lexico",
+        "textos"
+      ],
+      "sql": "SELECT 'a''b' AS simple, \"c\"\"d\" AS doble, '' AS vacia",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "simple",
+          "doble",
+          "vacia"
+        ],
+        "rows": [
+          [
+            "a'b",
+            "c\"d",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N04 · Identificadores entre corchetes con espacio y palabra reservada",
+      "description": "Un alias de tabla y un alias de columna entre corchetes, uno de ellos palabra reservada, y una columna cualificada con corchetes.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "lexico",
+        "corchetes",
+        "alias"
+      ],
+      "sql": "SELECT [select].[nombre] AS [dos palabras] FROM hospitales AS [select] ORDER BY [select].[id_hospital] LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "dos palabras"
+        ],
+        "rows": [
+          [
+            "Hospital Universitario La Paz"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N05 · Formas léxicas de los números",
+      "description": "Parte decimal sin entero, punto final y ceros a la izquierda: las tres formas que acepta el analizador léxico.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "lexico",
+        "numeros"
+      ],
+      "sql": "SELECT .5 AS medio, 1. AS uno_con_punto, 0002 AS con_ceros",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "medio",
+          "uno_con_punto",
+          "con_ceros"
+        ],
+        "rows": [
+          [
+            0.5,
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N06 · Signos unarios encadenados",
+      "description": "Dos signos unarios seguidos sobre una columna numérica; el último se aplica primero y el primero decide el signo final.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "unario"
+      ],
+      "sql": "SELECT - -num_camas AS doble_menos, + +num_camas AS doble_mas FROM hospitales ORDER BY id_hospital LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "doble_menos",
+          "doble_mas"
+        ],
+        "rows": [
+          [
+            1200,
+            1200
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N07 · Operadores de comparación alternativos",
+      "description": "Los operadores == y != se leen como = y <>; se prueban además <= y >= sobre literales.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "comparacion"
+      ],
+      "sql": "SELECT (1 == 1) AS igual_doble, (1 != 2) AS distinto, (2 <> 2) AS distinto_angulo, (3 <= 3) AS menor_igual, (1 >= 2) AS mayor_igual",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "igual_doble",
+          "distinto",
+          "distinto_angulo",
+          "menor_igual",
+          "mayor_igual"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            false,
+            true,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N08 · Concatenación, prioridad aritmética y módulo",
+      "description": "Concatenación de texto y número, paréntesis que fuerzan la precedencia, módulo y concatenación con NULL.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "concatenacion",
+        "aritmetica"
+      ],
+      "sql": "SELECT 'a' || 1 AS texto_y_numero, (1 + 2) * 3 AS prioridad, 7 % 4 AS resto, NULL || 'x' AS concat_nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "texto_y_numero",
+          "prioridad",
+          "resto",
+          "concat_nulo"
+        ],
+        "rows": [
+          [
+            "a1",
+            9,
+            3,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N09 · Lógica de tres valores",
+      "description": "OR, AND y NOT combinados con NULL: los tres resultados que no son simplemente verdaderos.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "nulos"
+      ],
+      "sql": "SELECT (NULL OR TRUE) AS o_verdadero, (FALSE AND NULL) AS y_falso, NOT NULL AS no_nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "o_verdadero",
+          "y_falso",
+          "no_nulo"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N10 · Punto y coma final seguido de comentario",
+      "description": "La consulta termina con punto y coma y luego un comentario de línea; nada más puede quedar después.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "lexico",
+        "punto-y-coma"
+      ],
+      "sql": "SELECT id_hospital AS id FROM hospitales ORDER BY id_hospital LIMIT 1; -- comentario final",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N11 · DISTINCT sin FROM",
+      "description": "Una consulta DISTINCT sin FROM trabaja sobre una sola fila y no necesita tablas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "select",
+        "distinct",
+        "sin-from"
+      ],
+      "sql": "SELECT DISTINCT 1 AS uno, 'x' AS letra",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "uno",
+          "letra"
+        ],
+        "rows": [
+          [
+            1,
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N12 · Funciones escalares sin FROM",
+      "description": "Llamadas a funciones escalares y a IF en una consulta sin FROM, todas con literales.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "funciones",
+        "sin-from"
+      ],
+      "sql": "SELECT ABS(-3) AS absoluto, UPPER('hola') AS mayusculas, SUBSTR('abcdef', 2, 2) AS trozo, IF(1 = 1, 'si', 'no') AS condicional",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "absoluto",
+          "mayusculas",
+          "trozo",
+          "condicional"
+        ],
+        "rows": [
+          [
+            3,
+            "HOLA",
+            "bc",
+            "si"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N13 · Subconsulta escalar con SELECT y con VALUES",
+      "description": "Dos subconsultas escalares en la proyección: una cuenta filas y otra es una consulta VALUES.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "subconsultas",
+        "values"
+      ],
+      "sql": "SELECT (SELECT COUNT(*) FROM hospitales) AS total, (VALUES (2 + 3)) AS cinco",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "total",
+          "cinco"
+        ],
+        "rows": [
+          [
+            7,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N14 · Estrella calificada con alias de tabla",
+      "description": "La estrella del alias de tabla se expande a todas las columnas de la fuente y se ordena por el identificador.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "select",
+        "estrella",
+        "alias"
+      ],
+      "sql": "SELECT t.* FROM hospitales AS t ORDER BY t.id_hospital LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id_hospital",
+          "nombre",
+          "ciudad",
+          "pais",
+          "nivel",
+          "num_camas",
+          "es_universitario",
+          "telefono",
+          "anio_fundacion"
+        ],
+        "rows": [
+          [
+            1,
+            "Hospital Universitario La Paz",
+            "Madrid",
+            "España",
+            4,
+            1200,
+            true,
+            "915001100",
+            1964
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N15 · Tabla derivada VALUES con alias de columnas",
+      "description": "Una tabla derivada VALUES declara dos nombres de columna y se ordena por la segunda.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "values",
+        "tabla-derivada"
+      ],
+      "sql": "SELECT v.letra AS letra, v.numero AS numero FROM (VALUES ('b', 2), ('a', 1)) AS v (letra, numero) ORDER BY v.numero",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letra",
+          "numero"
+        ],
+        "rows": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N16 · Consulta VALUES con ORDER BY y LIMIT",
+      "description": "La consulta VALUES usa el nombre implícito column1 para ordenar y recortar el resultado.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "values",
+        "order-by",
+        "limit"
+      ],
+      "sql": "VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N17 · Subconsulta derivada con alias",
+      "description": "Una subconsulta en el FROM con su alias obligatorio se lee como tabla y expone la columna n.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "subconsultas",
+        "tabla-derivada"
+      ],
+      "sql": "SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM hospitales) AS t",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N18 · Alias de proyección usado en WHERE",
+      "description": "WHERE filtra por el alias miles definido en el SELECT; es la extensión del dialecto para alias de salida.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "alias",
+        "where"
+      ],
+      "sql": "SELECT num_camas / 1000 AS miles, id_hospital AS id FROM hospitales WHERE miles >= 1 ORDER BY id LIMIT 2",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "miles",
+          "id"
+        ],
+        "rows": [
+          [
+            1.2,
+            1
+          ],
+          [
+            1.35,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N19 · HAVING sin GROUP BY",
+      "description": "HAVING sin GROUP BY filtra el único grupo global que forman todas las filas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "having"
+      ],
+      "sql": "SELECT COUNT(*) AS filas FROM hospitales HAVING COUNT(*) > 0",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "filas"
+        ],
+        "rows": [
+          [
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N20 · GROUP BY con una expresión",
+      "description": "El GROUP BY repite la expresión del SELECT y agrupa por la primera letra de la categoría.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "group-by"
+      ],
+      "sql": "SELECT SUBSTR(ciudad, 1, 1) AS inicial, COUNT(*) AS filas FROM hospitales GROUP BY SUBSTR(ciudad, 1, 1) ORDER BY inicial",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "inicial",
+          "filas"
+        ],
+        "rows": [
+          [
+            "B",
+            3
+          ],
+          [
+            "M",
+            1
+          ],
+          [
+            "Q",
+            1
+          ],
+          [
+            "S",
+            1
+          ],
+          [
+            "V",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N21 · ORDER BY con DESC y NULLS LAST",
+      "description": "Los nulos deben ir al final aunque la dirección sea descendente, y el identificador desempata.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "order-by",
+        "nulls"
+      ],
+      "sql": "SELECT telefono AS valor, id_hospital AS id FROM hospitales ORDER BY telefono DESC NULLS LAST, id_hospital",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "valor",
+          "id"
+        ],
+        "rows": [
+          [
+            "963001400",
+            4
+          ],
+          [
+            "954001300",
+            3
+          ],
+          [
+            "944001600",
+            7
+          ],
+          [
+            "932001200",
+            2
+          ],
+          [
+            "915001100",
+            1
+          ],
+          [
+            "022001500",
+            6
+          ],
+          [
+            null,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N22 · ORDER BY por posición y por alias",
+      "description": "La primera clave ordena por la posición 2 del resultado y la segunda por el alias etiqueta.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "order-by",
+        "alias"
+      ],
+      "sql": "SELECT nombre AS etiqueta, num_camas AS numero FROM hospitales ORDER BY 2 DESC, etiqueta ASC LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "etiqueta",
+          "numero"
+        ],
+        "rows": [
+          [
+            "Hospital Virgen del Rocío",
+            1350
+          ],
+          [
+            "Hospital Universitario La Paz",
+            1200
+          ],
+          [
+            "Hospital Clínic de Barcelona",
+            900
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N23 · Límite cero",
+      "description": "Un LIMIT 0 no devuelve filas aunque la consulta sea válida.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "limit"
+      ],
+      "sql": "SELECT id_hospital AS id FROM hospitales ORDER BY id_hospital LIMIT 0",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N24 · NOT BETWEEN, NOT LIKE y ESCAPE",
+      "description": "Se prueba el BETWEEN negado, el LIKE negado y el carácter de escape con guion bajo literal frente al comodín.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "between",
+        "like"
+      ],
+      "sql": "SELECT (5 NOT BETWEEN 1 AND 3) AS fuera_rango, ('abc' NOT LIKE 'a%') AS no_empieza, ('a_c' LIKE 'a!_c' ESCAPE '!') AS guion_literal, ('abc' LIKE 'a_c') AS comodin",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "fuera_rango",
+          "no_empieza",
+          "guion_literal",
+          "comodin"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N25 · IN y NOT IN con expresiones y NULL",
+      "description": "La lista de IN admite expresiones; un NULL dentro de la lista deja el resultado en NULL.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "in"
+      ],
+      "sql": "SELECT (2 IN (1, 1 + 1, 3)) AS dentro, (2 NOT IN (1, 3)) AS fuera, (NULL IN (1, 2)) AS nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "dentro",
+          "fuera",
+          "nulo"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N26 · IN y NOT IN sobre una consulta VALUES",
+      "description": "El lado derecho de IN es una consulta VALUES entre paréntesis.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "in",
+        "values"
+      ],
+      "sql": "SELECT (9 IN (VALUES (1), (9))) AS dentro, (10 NOT IN (VALUES (1), (9))) AS fuera",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "dentro",
+          "fuera"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N27 · EXISTS y NOT EXISTS",
+      "description": "EXISTS en la proyección y NOT EXISTS en la misma consulta, con una subconsulta que encuentra o no filas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "exists"
+      ],
+      "sql": "SELECT EXISTS (SELECT 1 FROM hospitales WHERE id_hospital = 1) AS existe, NOT EXISTS (SELECT 1 FROM hospitales WHERE id_hospital = -1) AS no_existe",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "existe",
+          "no_existe"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N28 · ANY, SOME y ALL cuantificados",
+      "description": "Los tres cuantificadores se prueban con una consulta VALUES o SELECT y una comparación por igualdad.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "cuantificadores"
+      ],
+      "sql": "SELECT (2 = ANY (VALUES (1), (2))) AS any_igual, (2 = SOME (SELECT id_hospital FROM hospitales WHERE id_hospital = 2)) AS some_igual, (2 = ALL (VALUES (2), (2))) AS all_igual",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "any_igual",
+          "some_igual",
+          "all_igual"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N29 · Comparaciones encadenadas y NOT",
+      "description": "La comparación encadenada se evalúa de izquierda a derecha y NOT se aplica a la comparación entre paréntesis.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "expresiones",
+        "comparacion",
+        "not"
+      ],
+      "sql": "SELECT (1 < 2) AS menor, (1 = 1 = TRUE) AS cadena_verdadera, NOT (1 = 2) AS negado",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "menor",
+          "cadena_verdadera",
+          "negado"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N30 · CASE buscado con CASE anidado",
+      "description": "Un CASE buscado contiene otro CASE en la rama THEN y comprueba un booleano de la tabla.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "case",
+        "anidamiento"
+      ],
+      "sql": "SELECT CASE WHEN num_camas > 0 THEN CASE WHEN es_universitario THEN 'activo' ELSE 'inactivo' END ELSE 'no positivo' END AS clase FROM hospitales ORDER BY id_hospital LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "clase"
+        ],
+        "rows": [
+          [
+            "activo"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N31 · CASE simple y rama ELSE con NULL",
+      "description": "La forma simple compara el valor con cada WHEN; la buscada devuelve NULL como tipo compatible.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "case"
+      ],
+      "sql": "SELECT CASE 2 WHEN 1 THEN 'uno' WHEN 2 THEN 'dos' ELSE 'otro' END AS simple, CASE WHEN 1 = 1 THEN 'si' ELSE NULL END AS con_nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "simple",
+          "con_nulo"
+        ],
+        "rows": [
+          [
+            "dos",
+            "si"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N32 · Funciones de nulos y condicional",
+      "description": "COALESCE y IFNULL eligen el primer valor no nulo; NULLIF devuelve NULL cuando coinciden; IF con condición nula elige ELSE.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "funciones",
+        "nulos"
+      ],
+      "sql": "SELECT COALESCE(NULL, telefono, 'sin dato') AS valor, IFNULL(NULL, 0) AS cero, NULLIF(1, 1) AS iguales, IF(NULL, 'si', 'no') AS nulo_cond FROM hospitales ORDER BY id_hospital LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "valor",
+          "cero",
+          "iguales",
+          "nulo_cond"
+        ],
+        "rows": [
+          [
+            "915001100",
+            0,
+            null,
+            "no"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N33 · GROUP_CONCAT con opciones en orden no canónico",
+      "description": "SEPARATOR se escribe antes que TOP y ORDER BY; las opciones pueden ir en cualquier orden dentro de la llamada.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT nombre SEPARATOR '|' TOP 2 ORDER BY nombre DESC) AS lista FROM hospitales",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "lista"
+        ],
+        "rows": [
+          [
+            "Hospital Virgen del Rocío|Hospital Universitario La Paz"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N34 · GROUP_CONCAT con el nombre entre corchetes",
+      "description": "El nombre GROUP_CONCAT se reconoce también entre corchetes, porque el analizador compara su valor sin distinguir mayúsculas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "group-concat",
+        "corchetes"
+      ],
+      "sql": "SELECT [GROUP_CONCAT](nombre ORDER BY nombre ASC SEPARATOR '; ') AS lista FROM hospitales",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "lista"
+        ],
+        "rows": [
+          [
+            "Clínica Santa Elena; Hospital Clínic de Barcelona; Hospital General de Valencia; Hospital Metropolitano de Quito; Hospital San José; Hospital Universitario La Paz; Hospital Virgen del Rocío"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N35 · Agregados con DISTINCT",
+      "description": "COUNT, SUM y AVG con DISTINCT dentro de la llamada; se prueban los tres agregados con el modificador.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT ciudad) AS categorias, SUM(DISTINCT num_camas) AS suma, AVG(DISTINCT num_camas) AS media FROM hospitales",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "categorias",
+          "suma",
+          "media"
+        ],
+        "rows": [
+          [
+            7,
+            5200,
+            742.8571428571429
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N36 · LEFT OUTER JOIN explícito",
+      "description": "La palabra OUTER opcional del LEFT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado izquierdo.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "join",
+        "left"
+      ],
+      "sql": "SELECT t.id_hospital AS id, c.id_servicio AS hijo FROM hospitales AS t LEFT OUTER JOIN servicios AS c ON c.id_hospital = t.id_hospital ORDER BY t.id_hospital, c.id_servicio LIMIT 4",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijo"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            12
+          ],
+          [
+            2,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N37 · RIGHT OUTER JOIN explícito",
+      "description": "La palabra OUTER opcional del RIGHT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado derecho.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "join",
+        "right"
+      ],
+      "sql": "SELECT t.id_hospital AS id, c.id_servicio AS hijo FROM hospitales AS t RIGHT OUTER JOIN servicios AS c ON c.id_hospital = t.id_hospital ORDER BY c.id_servicio, t.id_hospital LIMIT 4",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijo"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N38 · JOIN sin INNER",
+      "description": "JOIN sin la palabra INNER equivale a un INNER JOIN y ON sigue siendo obligatorio.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "join",
+        "inner"
+      ],
+      "sql": "SELECT t.id_hospital AS id, c.id_servicio AS hijo FROM hospitales AS t JOIN servicios AS c ON c.id_hospital = t.id_hospital ORDER BY t.id_hospital, c.id_servicio LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijo"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            12
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N39 · EXCEPT DISTINCT con ORDER BY",
+      "description": "EXCEPT con DISTINCT explícito elimina el valor 2 y ordena el resultado combinado por su primera columna.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "conjuntos",
+        "except"
+      ],
+      "sql": "SELECT id_hospital AS n FROM hospitales WHERE id_hospital IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N40 · INTERSECT DISTINCT con ORDER BY",
+      "description": "INTERSECT con DISTINCT explícito deja los identificadores comunes y ordena la intersección.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "conjuntos",
+        "intersect"
+      ],
+      "sql": "SELECT id_hospital AS n FROM hospitales WHERE id_hospital <= 3 INTERSECT DISTINCT SELECT id_hospital FROM hospitales WHERE id_hospital >= 2 ORDER BY 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N41 · UNION ALL entre VALUES y SELECT",
+      "description": "El operando izquierdo es una consulta VALUES, el derecho un SELECT y el ORDER BY final actúa sobre la unión.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "conjuntos",
+        "union",
+        "values"
+      ],
+      "sql": "VALUES (10), (20) UNION ALL SELECT id_hospital FROM hospitales WHERE id_hospital = 1 ORDER BY 1 DESC LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            20
+          ],
+          [
+            10
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N42 · Subconsulta escalar correlacionada",
+      "description": "La subconsulta cuenta los hijos de cada fila exterior usando el alias t desde dentro.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "subconsultas",
+        "correlacion"
+      ],
+      "sql": "SELECT t.id_hospital AS id, (SELECT COUNT(*) FROM servicios AS c WHERE c.id_hospital = t.id_hospital) AS hijos FROM hospitales AS t ORDER BY t.id_hospital LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijos"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N43 · Nombre de tabla cualificando columnas",
+      "description": "Las columnas se cualifican con el nombre de la tabla en el SELECT y en el ORDER BY, sin usar alias.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "select",
+        "cualificacion"
+      ],
+      "sql": "SELECT hospitales.id_hospital AS id FROM hospitales ORDER BY hospitales.id_hospital LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N44 · PIVOT con FILTER (WHERE) y totales",
+      "description": "Dos medidas condicionales con FILTER: una cuenta filas con número positivo y otra suma solo las filas con el booleano verdadero.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "filter",
+        "totales"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) FILTER (WHERE num_camas > 0) AS positivos, SUM(num_camas) FILTER (WHERE es_universitario) AS activos TOTALS ON ROWS GRAND ON COLUMNS GRAND",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false · positivos",
+          "false · activos",
+          "true · positivos",
+          "true · activos",
+          "Grand total · positivos",
+          "Grand total · activos"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            null,
+            1,
+            900,
+            1,
+            900
+          ],
+          [
+            "Bilbao",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            null,
+            1,
+            1200,
+            1,
+            1200
+          ],
+          [
+            "Quito",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Grand total",
+            5,
+            null,
+            2,
+            2100,
+            7,
+            2100
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N45 · PIVOT con agregado DISTINCT y FILTER",
+      "description": "Un agregado DISTINCT puede llevar FILTER; se cuentan los valores numéricos distintos no negativos.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "filter",
+        "distinct"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(DISTINCT num_camas) FILTER (WHERE num_camas >= 0) AS distintos",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N46 · TOTALS ALL con etiqueta, ONLY y COMPUTE",
+      "description": "ALL combina sus opciones: POSITION BEFORE, una etiqueta propia, ONLY sobre una medida y el cálculo desde el origen.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "totales",
+        "only"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad, nombre COLUMNS es_universitario VALUES COUNT(*) AS n, SUM(num_camas) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "nombre",
+          "Total · n",
+          "Total · total",
+          "false · n",
+          "false · total",
+          "true · n",
+          "true · total"
+        ],
+        "rows": [
+          [
+            "Total",
+            "",
+            7,
+            null,
+            5,
+            null,
+            2,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Barcelona",
+            "Hospital Clínic de Barcelona",
+            1,
+            null,
+            null,
+            null,
+            1,
+            900
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Bilbao",
+            "Hospital San José",
+            1,
+            null,
+            1,
+            210,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Bogotá",
+            "Clínica Santa Elena",
+            1,
+            null,
+            1,
+            340,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            "Hospital Universitario La Paz",
+            1,
+            null,
+            null,
+            null,
+            1,
+            1200
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Quito",
+            "Hospital Metropolitano de Quito",
+            1,
+            null,
+            1,
+            480,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Sevilla",
+            "Hospital Virgen del Rocío",
+            1,
+            null,
+            1,
+            1350,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Valencia",
+            "Hospital General de Valencia",
+            1,
+            null,
+            1,
+            720,
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N47 · Opciones de un total en orden libre",
+      "description": "Las opciones AS, ONLY y POSITION de un total se escriben en un orden distinto al habitual y deben leerse igual.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "totales"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad, nombre COLUMNS es_universitario VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total filas' ONLY n POSITION BEFORE",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "nombre",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Total filas",
+            "",
+            5,
+            2,
+            7
+          ],
+          [
+            "Barcelona",
+            "Hospital Clínic de Barcelona",
+            null,
+            1,
+            1
+          ],
+          [
+            "Bilbao",
+            "Hospital San José",
+            1,
+            null,
+            1
+          ],
+          [
+            "Bogotá",
+            "Clínica Santa Elena",
+            1,
+            null,
+            1
+          ],
+          [
+            "Madrid",
+            "Hospital Universitario La Paz",
+            null,
+            1,
+            1
+          ],
+          [
+            "Quito",
+            "Hospital Metropolitano de Quito",
+            1,
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            "Hospital Virgen del Rocío",
+            1,
+            null,
+            1
+          ],
+          [
+            "Valencia",
+            "Hospital General de Valencia",
+            1,
+            null,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N48 · LIMIT sin RANKED BY usando el ORDER BY del eje",
+      "description": "Sin RANKED BY, el LIMIT aplica el ORDER BY del mismo eje y deja las dos primeras categorías.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "limit",
+        "order-by"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad ORDER BY ciudad DESC LIMIT 2 COLUMNS es_universitario VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Valencia",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N49 · LIMIT con parámetro de rango",
+      "description": "El valor de LIMIT es un parámetro de rango; la prueba usa el primer valor por defecto.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "limit",
+        "parametros"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad ORDER BY ciudad LIMIT {{ 1..2 }} COLUMNS es_universitario VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N50 · FILL con parámetro de rango",
+      "description": "El relleno de una medida admite un parámetro; la prueba usa el primer valor del rango.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "fill",
+        "parametros"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES AVG(num_camas) AS media FILL {{ 0..1 }}",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            0,
+            900
+          ],
+          [
+            "Bilbao",
+            210,
+            0
+          ],
+          [
+            "Bogotá",
+            340,
+            0
+          ],
+          [
+            "Madrid",
+            0,
+            1200
+          ],
+          [
+            "Quito",
+            480,
+            0
+          ],
+          [
+            "Sevilla",
+            1350,
+            0
+          ],
+          [
+            "Valencia",
+            720,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N51 · FILL con número negativo decimal",
+      "description": "NO_DATA admite un número con signo negativo y parte decimal como valor de relleno.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES AVG(num_camas) AS media DEFAULT FILL NO_DATA -0.5",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            -0.5,
+            900
+          ],
+          [
+            "Bilbao",
+            210,
+            -0.5
+          ],
+          [
+            "Bogotá",
+            340,
+            -0.5
+          ],
+          [
+            "Madrid",
+            -0.5,
+            1200
+          ],
+          [
+            "Quito",
+            480,
+            -0.5
+          ],
+          [
+            "Sevilla",
+            1350,
+            -0.5
+          ],
+          [
+            "Valencia",
+            720,
+            -0.5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N52 · Relleno con los dos casos en orden inverso",
+      "description": "NULL_RESULT se escribe antes que NO_DATA; cada caso conserva su propio valor.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES AVG(num_camas) AS media DEFAULT FILL NULL_RESULT 'nulo' NO_DATA 'vacio'",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            "vacio",
+            900
+          ],
+          [
+            "Bilbao",
+            210,
+            "vacio"
+          ],
+          [
+            "Bogotá",
+            340,
+            "vacio"
+          ],
+          [
+            "Madrid",
+            "vacio",
+            1200
+          ],
+          [
+            "Quito",
+            480,
+            "vacio"
+          ],
+          [
+            "Sevilla",
+            1350,
+            "vacio"
+          ],
+          [
+            "Valencia",
+            720,
+            "vacio"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N53 · KEEP sobre el alias de una medida",
+      "description": "El predicado KEEP usa el alias n de la medida COUNT(*) para quedarse con las categorías con más de una fila.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "keep",
+        "alias"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad KEEP n > 1 COLUMNS es_universitario VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N54 · Alias de PIVOT que chocan con palabras reservadas",
+      "description": "Los alias rows, values y limit se escriben entre corchetes porque dentro de PIVOT son palabras reservadas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "alias",
+        "corchetes"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad AS [rows] COLUMNS es_universitario AS [values] VALUES COUNT(*) AS [limit]",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "rows",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N55 · PIVOT desde una tabla derivada VALUES",
+      "description": "El origen del PIVOT es una tabla derivada VALUES con sus columnas nombradas entre paréntesis.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "values",
+        "tabla-derivada"
+      ],
+      "sql": "PIVOT FROM (VALUES ('p', 1), ('p', 2), ('q', 1)) AS v (letra, numero) ROWS letra COLUMNS numero VALUES COUNT(*) AS c",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letra",
+          "1",
+          "2"
+        ],
+        "rows": [
+          [
+            "p",
+            1,
+            1
+          ],
+          [
+            "q",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N56 · PIVOT con comentarios y punto y coma",
+      "description": "El PIVOT lleva comentarios antes y dentro del FROM y termina con punto y coma.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "comentarios"
+      ],
+      "sql": "-- origen con comentario\nPIVOT FROM hospitales /* filtro */ ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) AS n;",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N57 · PIVOT con CONCAT anidado",
+      "description": "Una medida CONCAT contiene otra llamada CONCAT como argumento y compone el texto con COUNT(*).",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "concat"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES CONCAT('n=', CONCAT(COUNT(*))) AS frase",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            "n=1"
+          ],
+          [
+            "Bilbao",
+            "n=1",
+            null
+          ],
+          [
+            "Bogotá",
+            "n=1",
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            "n=1"
+          ],
+          [
+            "Quito",
+            "n=1",
+            null
+          ],
+          [
+            "Sevilla",
+            "n=1",
+            null
+          ],
+          [
+            "Valencia",
+            "n=1",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N58 · SHOW sin alias",
+      "description": "SHOW porcentaje sobre el total general en una medida sin alias explícito; el nombre lo deduce el motor.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "show"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            0.1429
+          ],
+          [
+            "Bilbao",
+            0.1429,
+            null
+          ],
+          [
+            "Bogotá",
+            0.1429,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            0.1429
+          ],
+          [
+            "Quito",
+            0.1429,
+            null
+          ],
+          [
+            "Sevilla",
+            0.1429,
+            null
+          ],
+          [
+            "Valencia",
+            0.1429,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N59 · PIVOT con etiqueta y ocultación de nulos",
+      "description": "Un eje etiqueta su miembro nulo con NULLS AS y el otro lo oculta con NULLS HIDE.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "nulls"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad NULLS AS '(sin ciudad)' COLUMNS es_universitario NULLS HIDE VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N60 · PIVOT desde una subconsulta derivada",
+      "description": "El origen del PIVOT es una subconsulta con alias, filtro y dos columnas renombradas.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "subconsulta"
+      ],
+      "sql": "PIVOT FROM (SELECT ciudad AS grupo, es_universitario AS activo FROM hospitales WHERE num_camas > 0) AS t ROWS grupo COLUMNS activo VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "grupo",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null
+          ],
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N61 · TOTALS ALL con COMPUTE FROM SOURCE",
+      "description": "TOTALS ALL sin más opciones recorre todos los niveles de los dos ejes y COMPUTE FROM SOURCE recalcula los totales desde el origen completo.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "totales"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            1,
+            1
+          ],
+          [
+            "Bilbao",
+            1,
+            null,
+            1
+          ],
+          [
+            "Bogotá",
+            1,
+            null,
+            1
+          ],
+          [
+            "Madrid",
+            null,
+            1,
+            1
+          ],
+          [
+            "Quito",
+            1,
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null,
+            1
+          ],
+          [
+            "Valencia",
+            1,
+            null,
+            1
+          ],
+          [
+            "Grand total",
+            5,
+            2,
+            7
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N62 · GROUP_CONCAT con dos claves de orden y NULLS LAST",
+      "description": "La llamada combina DISTINCT, TOP, dos claves de ORDER BY (una con NULLS LAST) y SEPARATOR; cada opción aparece una sola vez.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT nombre TOP 2 ORDER BY nombre DESC, ciudad ASC NULLS LAST SEPARATOR ',') AS lista FROM hospitales",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "lista"
+        ],
+        "rows": [
+          [
+            "Hospital Virgen del Rocío,Hospital Universitario La Paz"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N63 · PIVOT con FILTER dentro de una medida aritmética",
+      "description": "Una medida multiplica por dos un COUNT(*) condicionado con FILTER (WHERE expresión); la condición no puede quedar vacía.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "pivot",
+        "filter"
+      ],
+      "sql": "PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) FILTER (WHERE num_camas > 0) * 2 AS doble_positivos",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Barcelona",
+            null,
+            2
+          ],
+          [
+            "Bilbao",
+            2,
+            null
+          ],
+          [
+            "Bogotá",
+            2,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            2
+          ],
+          [
+            "Quito",
+            2,
+            null
+          ],
+          [
+            "Sevilla",
+            2,
+            null
+          ],
+          [
+            "Valencia",
+            2,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N64 · COUNT DISTINCT sobre una expresión CASE",
+      "description": "COUNT(DISTINCT expresión) admite una expresión CASE; cuenta las categorías de las filas con el booleano verdadero.",
+      "keywords": [
+        "salud",
+        "ebnf",
+        "agregacion",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT CASE WHEN es_universitario THEN ciudad END) AS categorias_activas, COUNT(*) AS filas FROM hospitales",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "categorias_activas",
+          "filas"
+        ],
+        "rows": [
+          [
+            2,
+            7
+          ]
+        ]
+      }
     }
   ],
   "scripts": [

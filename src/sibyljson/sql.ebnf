@@ -36,14 +36,25 @@ query          = { trivia } , ( sql_query | pivot_query ) , [ ";" ] , { trivia }
 
 sql_query      = query_expression ;
 
-(* A parameter whose source is a query must start with SELECT; VALUES is
-   not recognised as a parameter source. *)
-select_query   = query_expression ;
+(* A parameter whose source is a query must start with SELECT; a VALUES-only
+   query is not recognised as a parameter source. The first operand is
+   therefore a select_block, while the later operands of a set operation may
+   still be VALUES blocks. *)
+select_query   = select_union_except_chain , [ order_by ] , [ row_limit ] ;
+
+select_union_except_chain
+               = select_intersect_chain ,
+                 { ( "UNION" | "EXCEPT" ) , [ "ALL" | "DISTINCT" ] ,
+                   intersect_chain } ;
+
+select_intersect_chain
+               = select_block ,
+                 { "INTERSECT" , [ "ALL" | "DISTINCT" ] , query_body } ;
 
 query_expression
                = union_except_chain ,
                  [ order_by ] ,
-                 [ limit_clause ] ;
+                 [ row_limit ] ;
 
 (* UNION and EXCEPT share precedence and associate to the left.
    INTERSECT binds tighter. *)
@@ -185,7 +196,7 @@ order_by       = "ORDER" , "BY" , order_item , { "," , order_item } ;
 order_item     = expression , [ "ASC" | "DESC" ] ,
                  [ "NULLS" , ( "FIRST" | "LAST" ) ] ;
 
-limit_clause   = "LIMIT" , integer ,
+row_limit      = "LIMIT" , integer ,
                  [ "OFFSET" , integer | "," , integer ] ;
 (* LIMIT n, m is equivalent to LIMIT m OFFSET n. LIMIT only exists in the
    complete query, not inside a standalone SELECT block. *)
@@ -229,9 +240,10 @@ in_tail        = "(" , query_expression , ")"
 
 additive       = multiplicative , { ( "+" | "-" ) , multiplicative } ;
 
-multiplicative = concat , { ( "*" | "/" | "%" ) , concat } ;
+multiplicative = concat_expression , { ( "*" | "/" | "%" ) , concat_expression } ;
 
-concat         = unary , { "||" , unary } ;
+concat_expression
+               = unary , { "||" , unary } ;
 
 unary          = ( "+" | "-" ) , unary
                | primary ;
@@ -301,9 +313,9 @@ case_expression
    and from_source ends at WHERE or ROWS (no longer at a top-level VALUES,
    so a table called values is just a table).
 
-   with_clause belongs to the host grammar and is not implemented yet: the
-   engine only accepts the PIVOT statement itself. *)
-pivot_statement = [ with_clause ] , pivot_query ;
+   WITH is not supported by the engine: the grammar has no with_clause and
+   only accepts the PIVOT statement itself. *)
+pivot_statement = pivot_query ;
 
 pivot_query     = "PIVOT" ,
                   "FROM" , from_source ,
@@ -319,7 +331,7 @@ pivot_query     = "PIVOT" ,
 axis            = axis_member , { "," , axis_member } ,
                   [ "KEEP" , expression ] ,
                   [ "ORDER" , "BY" , order_item , { "," , order_item } ] ,
-                  [ limit_clause ] ;
+                  [ pivot_limit_clause ] ;
 
 (* MEASURES is a pseudo-dimension: it says on which axis and at which level
    the measures go. It replaces the old MEASURES ON ROWS|COLUMNS clause. *)
@@ -339,10 +351,11 @@ nulls_option    = "NULLS" , ( "AS" , string | "HIDE" ) ;
    Without RANKED BY the ORDER BY of the axis is used; without either of
    them LIMIT is an error. Without OTHERS the excluded members are simply
    not shown. *)
-limit_clause    = "LIMIT" , int_value ,
-                  [ "RANKED" , "BY" , order_item , { "," , order_item } ] ,
-                  [ "WITHIN" , "PARENT" ] ,
-                  [ "OTHERS" , "AS" , string ] ;
+pivot_limit_clause
+               = "LIMIT" , int_value ,
+                 [ "RANKED" , "BY" , order_item , { "," , order_item } ] ,
+                 [ "WITHIN" , "PARENT" ] ,
+                 [ "OTHERS" , "AS" , string ] ;
 
 
 (* --- Measures -------------------------------------------------------- *)
@@ -361,7 +374,7 @@ measure_expr    = measure_term , { ( "+" | "-" ) , measure_term } ;
 measure_term    = measure_factor , { ( "*" | "/" ) , measure_factor } ;
 
 measure_factor  = aggregate
-                | concat
+                | measure_concat
                 | number
                 | string
                 | "(" , measure_expr , ")"
@@ -373,7 +386,7 @@ measure_factor  = aggregate
    nested CONCAT calls can be mixed. The host CONCAT rules apply: at least
    one and at most nine arguments, and a NULL argument makes the result
    NULL. A CONCAT measure cannot use SHOW. *)
-concat          = "CONCAT" , "(" , measure_expr , { "," , measure_expr } , ")" ;
+measure_concat  = "CONCAT" , "(" , measure_expr , { "," , measure_expr } , ")" ;
 
 (* COUNT(*) is the only form with an asterisk. FILTER makes a measure
    conditional. *)
@@ -408,16 +421,18 @@ totals_clause   = "TOTALS" , totals_spec ,
 (* ALL = the grand total plus a subtotal for every dimension except the
    last of each axis, on both axes. TOTALS NONE, an empty TOTALS and
    INCLUDE|EXCLUDE HIDDEN are gone: to have no totals, omit TOTALS. *)
-totals_spec     = "ALL" , [ position_option ] , [ only_option ]
+totals_spec     = "ALL" , total_options
                 | totals_axis , { totals_axis } ;
 
 totals_axis     = "ON" , ( "ROWS" | "COLUMNS" ) ,
                   total_item , { total_item } ;
 
 total_item      = ( "GRAND" | "SUBTOTAL" , "BY" , identifier ) ,
-                  [ position_option ] ,
-                  [ label_option ] ,
-                  [ only_option ] ;
+                  total_options ;
+
+(* The options of a total item, and of ALL, may be written in any order. The
+   parser keeps the last value when an option is repeated. *)
+total_options   = { position_option | label_option | only_option } ;
 
 position_option = "POSITION" , ( "BEFORE" | "AFTER" ) ;   (* default: AFTER *)
 
@@ -440,16 +455,16 @@ fill_spec       = fill_value
 
 fill_item       = ( "NO_DATA" | "NULL_RESULT" ) , fill_value ;
 
-fill_value      = number | string | "NULL" | param_ref ;
+fill_value      = ( [ "-" ] , number ) | string | "NULL" | parameter ;
 
-int_value       = integer | param_ref ;
+int_value       = integer | parameter ;
 
-(* Parameters are bound on the AST, not on the text:
+(* Parameters (the complete parameter rule of section 1) are bound on the
+   AST, not on the text:
    - in value positions (literals, FILL, LIMIT, WHERE, KEEP…) they become
      typed values;
    - in identifier positions (a dimension, a column) the parameter must
      resolve to an identifier, checked against the source columns. *)
-param_ref       = "{{" , identifier , "}}" ;
 
 
 (* ----------------------------------------------------------------------
@@ -527,7 +542,8 @@ source_name_character
    - Aggregates do not nest and do not appear in WHERE, ON or GROUP BY.
    - "*" is valid only as an argument of COUNT and as the projection star
      (also table.star).
-   - DISTINCT is valid only inside an aggregate.
+   - DISTINCT is valid only inside an aggregate, and it cannot be combined
+     with *: COUNT(DISTINCT *) is rejected.
    - The allowed scalar functions are ABS, ROUND, UPPER, LOWER, LENGTH,
      TRIM, SUBSTR, REGEXPR_REPLACE/REGEXP_REPLACE, REGEXPR_INSTR/
      REGEXP_INSTR, CONCAT, COALESCE, IFNULL, NULLIF and IF, with the arity

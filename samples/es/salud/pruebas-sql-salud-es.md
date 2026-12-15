@@ -1,8 +1,8 @@
-# Pruebas SQL · Salud y hospitales (20 tablas, 288 consultas, 42 scripts)
+# Pruebas SQL · Salud y hospitales (20 tablas, 353 consultas, 42 scripts)
 
 Documento generado a partir de `pruebas-sql-salud.json`.
 
-**Contenido:** 20 tablas · 288 consultas · 42 scripts.
+**Contenido:** 20 tablas · 353 consultas · 42 scripts.
 
 > Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
@@ -3744,6 +3744,778 @@ SELECT h.nombre AS hospital, i.id_ingreso, i.coste_dia FROM hospitales AS h INNE
 ```
 
 {{query:P15 · Ingresos de un hospital con coste mínimo (referencia y rango)}}
+
+### N · Casos límite de la EBNF
+
+#### N01 · Comentarios de bloque y de línea entre tokens
+
+Un comentario de bloque abre la consulta y uno de línea corta la lista de columnas; el motor debe ignorar ambos y devolver las dos primeras filas por identificador.
+
+Palabras clave: `salud`, `ebnf`, `lexico`, `comentarios`
+
+```sql
+/* cabecera */ SELECT t.id_hospital AS id, t.nombre AS nombre -- fin de línea
+FROM hospitales AS t ORDER BY t.id_hospital LIMIT 2
+```
+
+{{query:N01 · Comentarios de bloque y de línea entre tokens}}
+
+#### N02 · Comentario de bloque sin anidamiento
+
+Los comentarios de bloque no se anidan: el primer */ cierra el comentario y los dos números quedan como expresiones.
+
+Palabras clave: `salud`, `ebnf`, `lexico`, `comentarios`
+
+```sql
+SELECT /* a /* b */ 1 AS uno, 2 AS dos
+```
+
+{{query:N02 · Comentario de bloque sin anidamiento}}
+
+#### N03 · Comillas dobladas y texto vacío
+
+Comillas dobladas dentro de textos con comilla simple y doble, y un texto vacío; las comillas se escapan duplicándolas.
+
+Palabras clave: `salud`, `ebnf`, `lexico`, `textos`
+
+```sql
+SELECT 'a''b' AS simple, "c""d" AS doble, '' AS vacia
+```
+
+{{query:N03 · Comillas dobladas y texto vacío}}
+
+#### N04 · Identificadores entre corchetes con espacio y palabra reservada
+
+Un alias de tabla y un alias de columna entre corchetes, uno de ellos palabra reservada, y una columna cualificada con corchetes.
+
+Palabras clave: `salud`, `ebnf`, `lexico`, `corchetes`, `alias`
+
+```sql
+SELECT [select].[nombre] AS [dos palabras] FROM hospitales AS [select] ORDER BY [select].[id_hospital] LIMIT 1
+```
+
+{{query:N04 · Identificadores entre corchetes con espacio y palabra reservada}}
+
+#### N05 · Formas léxicas de los números
+
+Parte decimal sin entero, punto final y ceros a la izquierda: las tres formas que acepta el analizador léxico.
+
+Palabras clave: `salud`, `ebnf`, `lexico`, `numeros`
+
+```sql
+SELECT .5 AS medio, 1. AS uno_con_punto, 0002 AS con_ceros
+```
+
+{{query:N05 · Formas léxicas de los números}}
+
+#### N06 · Signos unarios encadenados
+
+Dos signos unarios seguidos sobre una columna numérica; el último se aplica primero y el primero decide el signo final.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `unario`
+
+```sql
+SELECT - -num_camas AS doble_menos, + +num_camas AS doble_mas FROM hospitales ORDER BY id_hospital LIMIT 1
+```
+
+{{query:N06 · Signos unarios encadenados}}
+
+#### N07 · Operadores de comparación alternativos
+
+Los operadores == y != se leen como = y <>; se prueban además <= y >= sobre literales.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `comparacion`
+
+```sql
+SELECT (1 == 1) AS igual_doble, (1 != 2) AS distinto, (2 <> 2) AS distinto_angulo, (3 <= 3) AS menor_igual, (1 >= 2) AS mayor_igual
+```
+
+{{query:N07 · Operadores de comparación alternativos}}
+
+#### N08 · Concatenación, prioridad aritmética y módulo
+
+Concatenación de texto y número, paréntesis que fuerzan la precedencia, módulo y concatenación con NULL.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `concatenacion`, `aritmetica`
+
+```sql
+SELECT 'a' || 1 AS texto_y_numero, (1 + 2) * 3 AS prioridad, 7 % 4 AS resto, NULL || 'x' AS concat_nulo
+```
+
+{{query:N08 · Concatenación, prioridad aritmética y módulo}}
+
+#### N09 · Lógica de tres valores
+
+OR, AND y NOT combinados con NULL: los tres resultados que no son simplemente verdaderos.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `nulos`
+
+```sql
+SELECT (NULL OR TRUE) AS o_verdadero, (FALSE AND NULL) AS y_falso, NOT NULL AS no_nulo
+```
+
+{{query:N09 · Lógica de tres valores}}
+
+#### N10 · Punto y coma final seguido de comentario
+
+La consulta termina con punto y coma y luego un comentario de línea; nada más puede quedar después.
+
+Palabras clave: `salud`, `ebnf`, `lexico`, `punto-y-coma`
+
+```sql
+SELECT id_hospital AS id FROM hospitales ORDER BY id_hospital LIMIT 1; -- comentario final
+```
+
+{{query:N10 · Punto y coma final seguido de comentario}}
+
+#### N11 · DISTINCT sin FROM
+
+Una consulta DISTINCT sin FROM trabaja sobre una sola fila y no necesita tablas.
+
+Palabras clave: `salud`, `ebnf`, `select`, `distinct`, `sin-from`
+
+```sql
+SELECT DISTINCT 1 AS uno, 'x' AS letra
+```
+
+{{query:N11 · DISTINCT sin FROM}}
+
+#### N12 · Funciones escalares sin FROM
+
+Llamadas a funciones escalares y a IF en una consulta sin FROM, todas con literales.
+
+Palabras clave: `salud`, `ebnf`, `funciones`, `sin-from`
+
+```sql
+SELECT ABS(-3) AS absoluto, UPPER('hola') AS mayusculas, SUBSTR('abcdef', 2, 2) AS trozo, IF(1 = 1, 'si', 'no') AS condicional
+```
+
+{{query:N12 · Funciones escalares sin FROM}}
+
+#### N13 · Subconsulta escalar con SELECT y con VALUES
+
+Dos subconsultas escalares en la proyección: una cuenta filas y otra es una consulta VALUES.
+
+Palabras clave: `salud`, `ebnf`, `subconsultas`, `values`
+
+```sql
+SELECT (SELECT COUNT(*) FROM hospitales) AS total, (VALUES (2 + 3)) AS cinco
+```
+
+{{query:N13 · Subconsulta escalar con SELECT y con VALUES}}
+
+#### N14 · Estrella calificada con alias de tabla
+
+La estrella del alias de tabla se expande a todas las columnas de la fuente y se ordena por el identificador.
+
+Palabras clave: `salud`, `ebnf`, `select`, `estrella`, `alias`
+
+```sql
+SELECT t.* FROM hospitales AS t ORDER BY t.id_hospital LIMIT 1
+```
+
+{{query:N14 · Estrella calificada con alias de tabla}}
+
+#### N15 · Tabla derivada VALUES con alias de columnas
+
+Una tabla derivada VALUES declara dos nombres de columna y se ordena por la segunda.
+
+Palabras clave: `salud`, `ebnf`, `values`, `tabla-derivada`
+
+```sql
+SELECT v.letra AS letra, v.numero AS numero FROM (VALUES ('b', 2), ('a', 1)) AS v (letra, numero) ORDER BY v.numero
+```
+
+{{query:N15 · Tabla derivada VALUES con alias de columnas}}
+
+#### N16 · Consulta VALUES con ORDER BY y LIMIT
+
+La consulta VALUES usa el nombre implícito column1 para ordenar y recortar el resultado.
+
+Palabras clave: `salud`, `ebnf`, `values`, `order-by`, `limit`
+
+```sql
+VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2
+```
+
+{{query:N16 · Consulta VALUES con ORDER BY y LIMIT}}
+
+#### N17 · Subconsulta derivada con alias
+
+Una subconsulta en el FROM con su alias obligatorio se lee como tabla y expone la columna n.
+
+Palabras clave: `salud`, `ebnf`, `subconsultas`, `tabla-derivada`
+
+```sql
+SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM hospitales) AS t
+```
+
+{{query:N17 · Subconsulta derivada con alias}}
+
+#### N18 · Alias de proyección usado en WHERE
+
+WHERE filtra por el alias miles definido en el SELECT; es la extensión del dialecto para alias de salida.
+
+Palabras clave: `salud`, `ebnf`, `alias`, `where`
+
+```sql
+SELECT num_camas / 1000 AS miles, id_hospital AS id FROM hospitales WHERE miles >= 1 ORDER BY id LIMIT 2
+```
+
+{{query:N18 · Alias de proyección usado en WHERE}}
+
+#### N19 · HAVING sin GROUP BY
+
+HAVING sin GROUP BY filtra el único grupo global que forman todas las filas.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `having`
+
+```sql
+SELECT COUNT(*) AS filas FROM hospitales HAVING COUNT(*) > 0
+```
+
+{{query:N19 · HAVING sin GROUP BY}}
+
+#### N20 · GROUP BY con una expresión
+
+El GROUP BY repite la expresión del SELECT y agrupa por la primera letra de la categoría.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `group-by`
+
+```sql
+SELECT SUBSTR(ciudad, 1, 1) AS inicial, COUNT(*) AS filas FROM hospitales GROUP BY SUBSTR(ciudad, 1, 1) ORDER BY inicial
+```
+
+{{query:N20 · GROUP BY con una expresión}}
+
+#### N21 · ORDER BY con DESC y NULLS LAST
+
+Los nulos deben ir al final aunque la dirección sea descendente, y el identificador desempata.
+
+Palabras clave: `salud`, `ebnf`, `order-by`, `nulls`
+
+```sql
+SELECT telefono AS valor, id_hospital AS id FROM hospitales ORDER BY telefono DESC NULLS LAST, id_hospital
+```
+
+{{query:N21 · ORDER BY con DESC y NULLS LAST}}
+
+#### N22 · ORDER BY por posición y por alias
+
+La primera clave ordena por la posición 2 del resultado y la segunda por el alias etiqueta.
+
+Palabras clave: `salud`, `ebnf`, `order-by`, `alias`
+
+```sql
+SELECT nombre AS etiqueta, num_camas AS numero FROM hospitales ORDER BY 2 DESC, etiqueta ASC LIMIT 3
+```
+
+{{query:N22 · ORDER BY por posición y por alias}}
+
+#### N23 · Límite cero
+
+Un LIMIT 0 no devuelve filas aunque la consulta sea válida.
+
+Palabras clave: `salud`, `ebnf`, `limit`
+
+```sql
+SELECT id_hospital AS id FROM hospitales ORDER BY id_hospital LIMIT 0
+```
+
+{{query:N23 · Límite cero}}
+
+#### N24 · NOT BETWEEN, NOT LIKE y ESCAPE
+
+Se prueba el BETWEEN negado, el LIKE negado y el carácter de escape con guion bajo literal frente al comodín.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `between`, `like`
+
+```sql
+SELECT (5 NOT BETWEEN 1 AND 3) AS fuera_rango, ('abc' NOT LIKE 'a%') AS no_empieza, ('a_c' LIKE 'a!_c' ESCAPE '!') AS guion_literal, ('abc' LIKE 'a_c') AS comodin
+```
+
+{{query:N24 · NOT BETWEEN, NOT LIKE y ESCAPE}}
+
+#### N25 · IN y NOT IN con expresiones y NULL
+
+La lista de IN admite expresiones; un NULL dentro de la lista deja el resultado en NULL.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `in`
+
+```sql
+SELECT (2 IN (1, 1 + 1, 3)) AS dentro, (2 NOT IN (1, 3)) AS fuera, (NULL IN (1, 2)) AS nulo
+```
+
+{{query:N25 · IN y NOT IN con expresiones y NULL}}
+
+#### N26 · IN y NOT IN sobre una consulta VALUES
+
+El lado derecho de IN es una consulta VALUES entre paréntesis.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `in`, `values`
+
+```sql
+SELECT (9 IN (VALUES (1), (9))) AS dentro, (10 NOT IN (VALUES (1), (9))) AS fuera
+```
+
+{{query:N26 · IN y NOT IN sobre una consulta VALUES}}
+
+#### N27 · EXISTS y NOT EXISTS
+
+EXISTS en la proyección y NOT EXISTS en la misma consulta, con una subconsulta que encuentra o no filas.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `exists`
+
+```sql
+SELECT EXISTS (SELECT 1 FROM hospitales WHERE id_hospital = 1) AS existe, NOT EXISTS (SELECT 1 FROM hospitales WHERE id_hospital = -1) AS no_existe
+```
+
+{{query:N27 · EXISTS y NOT EXISTS}}
+
+#### N28 · ANY, SOME y ALL cuantificados
+
+Los tres cuantificadores se prueban con una consulta VALUES o SELECT y una comparación por igualdad.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `cuantificadores`
+
+```sql
+SELECT (2 = ANY (VALUES (1), (2))) AS any_igual, (2 = SOME (SELECT id_hospital FROM hospitales WHERE id_hospital = 2)) AS some_igual, (2 = ALL (VALUES (2), (2))) AS all_igual
+```
+
+{{query:N28 · ANY, SOME y ALL cuantificados}}
+
+#### N29 · Comparaciones encadenadas y NOT
+
+La comparación encadenada se evalúa de izquierda a derecha y NOT se aplica a la comparación entre paréntesis.
+
+Palabras clave: `salud`, `ebnf`, `expresiones`, `comparacion`, `not`
+
+```sql
+SELECT (1 < 2) AS menor, (1 = 1 = TRUE) AS cadena_verdadera, NOT (1 = 2) AS negado
+```
+
+{{query:N29 · Comparaciones encadenadas y NOT}}
+
+#### N30 · CASE buscado con CASE anidado
+
+Un CASE buscado contiene otro CASE en la rama THEN y comprueba un booleano de la tabla.
+
+Palabras clave: `salud`, `ebnf`, `case`, `anidamiento`
+
+```sql
+SELECT CASE WHEN num_camas > 0 THEN CASE WHEN es_universitario THEN 'activo' ELSE 'inactivo' END ELSE 'no positivo' END AS clase FROM hospitales ORDER BY id_hospital LIMIT 1
+```
+
+{{query:N30 · CASE buscado con CASE anidado}}
+
+#### N31 · CASE simple y rama ELSE con NULL
+
+La forma simple compara el valor con cada WHEN; la buscada devuelve NULL como tipo compatible.
+
+Palabras clave: `salud`, `ebnf`, `case`
+
+```sql
+SELECT CASE 2 WHEN 1 THEN 'uno' WHEN 2 THEN 'dos' ELSE 'otro' END AS simple, CASE WHEN 1 = 1 THEN 'si' ELSE NULL END AS con_nulo
+```
+
+{{query:N31 · CASE simple y rama ELSE con NULL}}
+
+#### N32 · Funciones de nulos y condicional
+
+COALESCE y IFNULL eligen el primer valor no nulo; NULLIF devuelve NULL cuando coinciden; IF con condición nula elige ELSE.
+
+Palabras clave: `salud`, `ebnf`, `funciones`, `nulos`
+
+```sql
+SELECT COALESCE(NULL, telefono, 'sin dato') AS valor, IFNULL(NULL, 0) AS cero, NULLIF(1, 1) AS iguales, IF(NULL, 'si', 'no') AS nulo_cond FROM hospitales ORDER BY id_hospital LIMIT 1
+```
+
+{{query:N32 · Funciones de nulos y condicional}}
+
+#### N33 · GROUP_CONCAT con opciones en orden no canónico
+
+SEPARATOR se escribe antes que TOP y ORDER BY; las opciones pueden ir en cualquier orden dentro de la llamada.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT nombre SEPARATOR '|' TOP 2 ORDER BY nombre DESC) AS lista FROM hospitales
+```
+
+{{query:N33 · GROUP_CONCAT con opciones en orden no canónico}}
+
+#### N34 · GROUP_CONCAT con el nombre entre corchetes
+
+El nombre GROUP_CONCAT se reconoce también entre corchetes, porque el analizador compara su valor sin distinguir mayúsculas.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `group-concat`, `corchetes`
+
+```sql
+SELECT [GROUP_CONCAT](nombre ORDER BY nombre ASC SEPARATOR '; ') AS lista FROM hospitales
+```
+
+{{query:N34 · GROUP_CONCAT con el nombre entre corchetes}}
+
+#### N35 · Agregados con DISTINCT
+
+COUNT, SUM y AVG con DISTINCT dentro de la llamada; se prueban los tres agregados con el modificador.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT ciudad) AS categorias, SUM(DISTINCT num_camas) AS suma, AVG(DISTINCT num_camas) AS media FROM hospitales
+```
+
+{{query:N35 · Agregados con DISTINCT}}
+
+#### N36 · LEFT OUTER JOIN explícito
+
+La palabra OUTER opcional del LEFT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado izquierdo.
+
+Palabras clave: `salud`, `ebnf`, `join`, `left`
+
+```sql
+SELECT t.id_hospital AS id, c.id_servicio AS hijo FROM hospitales AS t LEFT OUTER JOIN servicios AS c ON c.id_hospital = t.id_hospital ORDER BY t.id_hospital, c.id_servicio LIMIT 4
+```
+
+{{query:N36 · LEFT OUTER JOIN explícito}}
+
+#### N37 · RIGHT OUTER JOIN explícito
+
+La palabra OUTER opcional del RIGHT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado derecho.
+
+Palabras clave: `salud`, `ebnf`, `join`, `right`
+
+```sql
+SELECT t.id_hospital AS id, c.id_servicio AS hijo FROM hospitales AS t RIGHT OUTER JOIN servicios AS c ON c.id_hospital = t.id_hospital ORDER BY c.id_servicio, t.id_hospital LIMIT 4
+```
+
+{{query:N37 · RIGHT OUTER JOIN explícito}}
+
+#### N38 · JOIN sin INNER
+
+JOIN sin la palabra INNER equivale a un INNER JOIN y ON sigue siendo obligatorio.
+
+Palabras clave: `salud`, `ebnf`, `join`, `inner`
+
+```sql
+SELECT t.id_hospital AS id, c.id_servicio AS hijo FROM hospitales AS t JOIN servicios AS c ON c.id_hospital = t.id_hospital ORDER BY t.id_hospital, c.id_servicio LIMIT 3
+```
+
+{{query:N38 · JOIN sin INNER}}
+
+#### N39 · EXCEPT DISTINCT con ORDER BY
+
+EXCEPT con DISTINCT explícito elimina el valor 2 y ordena el resultado combinado por su primera columna.
+
+Palabras clave: `salud`, `ebnf`, `conjuntos`, `except`
+
+```sql
+SELECT id_hospital AS n FROM hospitales WHERE id_hospital IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1
+```
+
+{{query:N39 · EXCEPT DISTINCT con ORDER BY}}
+
+#### N40 · INTERSECT DISTINCT con ORDER BY
+
+INTERSECT con DISTINCT explícito deja los identificadores comunes y ordena la intersección.
+
+Palabras clave: `salud`, `ebnf`, `conjuntos`, `intersect`
+
+```sql
+SELECT id_hospital AS n FROM hospitales WHERE id_hospital <= 3 INTERSECT DISTINCT SELECT id_hospital FROM hospitales WHERE id_hospital >= 2 ORDER BY 1
+```
+
+{{query:N40 · INTERSECT DISTINCT con ORDER BY}}
+
+#### N41 · UNION ALL entre VALUES y SELECT
+
+El operando izquierdo es una consulta VALUES, el derecho un SELECT y el ORDER BY final actúa sobre la unión.
+
+Palabras clave: `salud`, `ebnf`, `conjuntos`, `union`, `values`
+
+```sql
+VALUES (10), (20) UNION ALL SELECT id_hospital FROM hospitales WHERE id_hospital = 1 ORDER BY 1 DESC LIMIT 3
+```
+
+{{query:N41 · UNION ALL entre VALUES y SELECT}}
+
+#### N42 · Subconsulta escalar correlacionada
+
+La subconsulta cuenta los hijos de cada fila exterior usando el alias t desde dentro.
+
+Palabras clave: `salud`, `ebnf`, `subconsultas`, `correlacion`
+
+```sql
+SELECT t.id_hospital AS id, (SELECT COUNT(*) FROM servicios AS c WHERE c.id_hospital = t.id_hospital) AS hijos FROM hospitales AS t ORDER BY t.id_hospital LIMIT 3
+```
+
+{{query:N42 · Subconsulta escalar correlacionada}}
+
+#### N43 · Nombre de tabla cualificando columnas
+
+Las columnas se cualifican con el nombre de la tabla en el SELECT y en el ORDER BY, sin usar alias.
+
+Palabras clave: `salud`, `ebnf`, `select`, `cualificacion`
+
+```sql
+SELECT hospitales.id_hospital AS id FROM hospitales ORDER BY hospitales.id_hospital LIMIT 1
+```
+
+{{query:N43 · Nombre de tabla cualificando columnas}}
+
+#### N44 · PIVOT con FILTER (WHERE) y totales
+
+Dos medidas condicionales con FILTER: una cuenta filas con número positivo y otra suma solo las filas con el booleano verdadero.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `filter`, `totales`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) FILTER (WHERE num_camas > 0) AS positivos, SUM(num_camas) FILTER (WHERE es_universitario) AS activos TOTALS ON ROWS GRAND ON COLUMNS GRAND
+```
+
+{{query:N44 · PIVOT con FILTER (WHERE) y totales}}
+
+#### N45 · PIVOT con agregado DISTINCT y FILTER
+
+Un agregado DISTINCT puede llevar FILTER; se cuentan los valores numéricos distintos no negativos.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `filter`, `distinct`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(DISTINCT num_camas) FILTER (WHERE num_camas >= 0) AS distintos
+```
+
+{{query:N45 · PIVOT con agregado DISTINCT y FILTER}}
+
+#### N46 · TOTALS ALL con etiqueta, ONLY y COMPUTE
+
+ALL combina sus opciones: POSITION BEFORE, una etiqueta propia, ONLY sobre una medida y el cálculo desde el origen.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `totales`, `only`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad, nombre COLUMNS es_universitario VALUES COUNT(*) AS n, SUM(num_camas) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE
+```
+
+{{query:N46 · TOTALS ALL con etiqueta, ONLY y COMPUTE}}
+
+#### N47 · Opciones de un total en orden libre
+
+Las opciones AS, ONLY y POSITION de un total se escriben en un orden distinto al habitual y deben leerse igual.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `totales`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad, nombre COLUMNS es_universitario VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total filas' ONLY n POSITION BEFORE
+```
+
+{{query:N47 · Opciones de un total en orden libre}}
+
+#### N48 · LIMIT sin RANKED BY usando el ORDER BY del eje
+
+Sin RANKED BY, el LIMIT aplica el ORDER BY del mismo eje y deja las dos primeras categorías.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `limit`, `order-by`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad ORDER BY ciudad DESC LIMIT 2 COLUMNS es_universitario VALUES COUNT(*) AS n
+```
+
+{{query:N48 · LIMIT sin RANKED BY usando el ORDER BY del eje}}
+
+#### N49 · LIMIT con parámetro de rango
+
+El valor de LIMIT es un parámetro de rango; la prueba usa el primer valor por defecto.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `limit`, `parametros`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad ORDER BY ciudad LIMIT {{ 1..2 }} COLUMNS es_universitario VALUES COUNT(*) AS n
+```
+
+{{query:N49 · LIMIT con parámetro de rango}}
+
+#### N50 · FILL con parámetro de rango
+
+El relleno de una medida admite un parámetro; la prueba usa el primer valor del rango.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `fill`, `parametros`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES AVG(num_camas) AS media FILL {{ 0..1 }}
+```
+
+{{query:N50 · FILL con parámetro de rango}}
+
+#### N51 · FILL con número negativo decimal
+
+NO_DATA admite un número con signo negativo y parte decimal como valor de relleno.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES AVG(num_camas) AS media DEFAULT FILL NO_DATA -0.5
+```
+
+{{query:N51 · FILL con número negativo decimal}}
+
+#### N52 · Relleno con los dos casos en orden inverso
+
+NULL_RESULT se escribe antes que NO_DATA; cada caso conserva su propio valor.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `fill`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES AVG(num_camas) AS media DEFAULT FILL NULL_RESULT 'nulo' NO_DATA 'vacio'
+```
+
+{{query:N52 · Relleno con los dos casos en orden inverso}}
+
+#### N53 · KEEP sobre el alias de una medida
+
+El predicado KEEP usa el alias n de la medida COUNT(*) para quedarse con las categorías con más de una fila.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `keep`, `alias`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad KEEP n > 1 COLUMNS es_universitario VALUES COUNT(*) AS n
+```
+
+{{query:N53 · KEEP sobre el alias de una medida}}
+
+#### N54 · Alias de PIVOT que chocan con palabras reservadas
+
+Los alias rows, values y limit se escriben entre corchetes porque dentro de PIVOT son palabras reservadas.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `alias`, `corchetes`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad AS [rows] COLUMNS es_universitario AS [values] VALUES COUNT(*) AS [limit]
+```
+
+{{query:N54 · Alias de PIVOT que chocan con palabras reservadas}}
+
+#### N55 · PIVOT desde una tabla derivada VALUES
+
+El origen del PIVOT es una tabla derivada VALUES con sus columnas nombradas entre paréntesis.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `values`, `tabla-derivada`
+
+```sql
+PIVOT FROM (VALUES ('p', 1), ('p', 2), ('q', 1)) AS v (letra, numero) ROWS letra COLUMNS numero VALUES COUNT(*) AS c
+```
+
+{{query:N55 · PIVOT desde una tabla derivada VALUES}}
+
+#### N56 · PIVOT con comentarios y punto y coma
+
+El PIVOT lleva comentarios antes y dentro del FROM y termina con punto y coma.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `comentarios`
+
+```sql
+-- origen con comentario
+PIVOT FROM hospitales /* filtro */ ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) AS n;
+```
+
+{{query:N56 · PIVOT con comentarios y punto y coma}}
+
+#### N57 · PIVOT con CONCAT anidado
+
+Una medida CONCAT contiene otra llamada CONCAT como argumento y compone el texto con COUNT(*).
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `concat`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES CONCAT('n=', CONCAT(COUNT(*))) AS frase
+```
+
+{{query:N57 · PIVOT con CONCAT anidado}}
+
+#### N58 · SHOW sin alias
+
+SHOW porcentaje sobre el total general en una medida sin alias explícito; el nombre lo deduce el motor.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `show`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL
+```
+
+{{query:N58 · SHOW sin alias}}
+
+#### N59 · PIVOT con etiqueta y ocultación de nulos
+
+Un eje etiqueta su miembro nulo con NULLS AS y el otro lo oculta con NULLS HIDE.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `nulls`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad NULLS AS '(sin ciudad)' COLUMNS es_universitario NULLS HIDE VALUES COUNT(*) AS n
+```
+
+{{query:N59 · PIVOT con etiqueta y ocultación de nulos}}
+
+#### N60 · PIVOT desde una subconsulta derivada
+
+El origen del PIVOT es una subconsulta con alias, filtro y dos columnas renombradas.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `subconsulta`
+
+```sql
+PIVOT FROM (SELECT ciudad AS grupo, es_universitario AS activo FROM hospitales WHERE num_camas > 0) AS t ROWS grupo COLUMNS activo VALUES COUNT(*) AS n
+```
+
+{{query:N60 · PIVOT desde una subconsulta derivada}}
+
+#### N61 · TOTALS ALL con COMPUTE FROM SOURCE
+
+TOTALS ALL sin más opciones recorre todos los niveles de los dos ejes y COMPUTE FROM SOURCE recalcula los totales desde el origen completo.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `totales`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE
+```
+
+{{query:N61 · TOTALS ALL con COMPUTE FROM SOURCE}}
+
+#### N62 · GROUP_CONCAT con dos claves de orden y NULLS LAST
+
+La llamada combina DISTINCT, TOP, dos claves de ORDER BY (una con NULLS LAST) y SEPARATOR; cada opción aparece una sola vez.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `group-concat`
+
+```sql
+SELECT GROUP_CONCAT(DISTINCT nombre TOP 2 ORDER BY nombre DESC, ciudad ASC NULLS LAST SEPARATOR ',') AS lista FROM hospitales
+```
+
+{{query:N62 · GROUP_CONCAT con dos claves de orden y NULLS LAST}}
+
+#### N63 · PIVOT con FILTER dentro de una medida aritmética
+
+Una medida multiplica por dos un COUNT(*) condicionado con FILTER (WHERE expresión); la condición no puede quedar vacía.
+
+Palabras clave: `salud`, `ebnf`, `pivot`, `filter`
+
+```sql
+PIVOT FROM hospitales ROWS ciudad COLUMNS es_universitario VALUES COUNT(*) FILTER (WHERE num_camas > 0) * 2 AS doble_positivos
+```
+
+{{query:N63 · PIVOT con FILTER dentro de una medida aritmética}}
+
+#### N64 · COUNT DISTINCT sobre una expresión CASE
+
+COUNT(DISTINCT expresión) admite una expresión CASE; cuenta las categorías de las filas con el booleano verdadero.
+
+Palabras clave: `salud`, `ebnf`, `agregacion`, `distinct`
+
+```sql
+SELECT COUNT(DISTINCT CASE WHEN es_universitario THEN ciudad END) AS categorias_activas, COUNT(*) AS filas FROM hospitales
+```
+
+{{query:N64 · COUNT DISTINCT sobre una expresión CASE}}
 
 ## Scripts
 

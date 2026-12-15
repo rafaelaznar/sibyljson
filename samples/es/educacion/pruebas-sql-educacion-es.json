@@ -21,7 +21,8 @@
     "Reutilización",
     "E · Vistas",
     "H · Scripts como tablas",
-    "I · Parámetros"
+    "I · Parámetros",
+    "N · Casos límite de la EBNF"
   ],
   "folderParents": {
     "Relaciones y conjuntos": "Consultas y análisis",
@@ -13208,6 +13209,2134 @@
       },
       "folder": "M · Alias",
       "color": "#e6e6e6"
+    },
+    {
+      "name": "N01 · Comentarios de bloque y de línea entre tokens",
+      "description": "Un comentario de bloque abre la consulta y uno de línea corta la lista de columnas; el motor debe ignorar ambos y devolver las dos primeras filas por identificador.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "lexico",
+        "comentarios"
+      ],
+      "sql": "/* cabecera */ SELECT t.id_sede AS id, t.nombre AS nombre -- fin de línea\nFROM sedes AS t ORDER BY t.id_sede LIMIT 2",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "nombre"
+        ],
+        "rows": [
+          [
+            1,
+            "Campus Norte"
+          ],
+          [
+            2,
+            "Campus Sur"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N02 · Comentario de bloque sin anidamiento",
+      "description": "Los comentarios de bloque no se anidan: el primer */ cierra el comentario y los dos números quedan como expresiones.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "lexico",
+        "comentarios"
+      ],
+      "sql": "SELECT /* a /* b */ 1 AS uno, 2 AS dos",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "uno",
+          "dos"
+        ],
+        "rows": [
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N03 · Comillas dobladas y texto vacío",
+      "description": "Comillas dobladas dentro de textos con comilla simple y doble, y un texto vacío; las comillas se escapan duplicándolas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "lexico",
+        "textos"
+      ],
+      "sql": "SELECT 'a''b' AS simple, \"c\"\"d\" AS doble, '' AS vacia",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "simple",
+          "doble",
+          "vacia"
+        ],
+        "rows": [
+          [
+            "a'b",
+            "c\"d",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N04 · Identificadores entre corchetes con espacio y palabra reservada",
+      "description": "Un alias de tabla y un alias de columna entre corchetes, uno de ellos palabra reservada, y una columna cualificada con corchetes.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "lexico",
+        "corchetes",
+        "alias"
+      ],
+      "sql": "SELECT [select].[nombre] AS [dos palabras] FROM sedes AS [select] ORDER BY [select].[id_sede] LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "dos palabras"
+        ],
+        "rows": [
+          [
+            "Campus Norte"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N05 · Formas léxicas de los números",
+      "description": "Parte decimal sin entero, punto final y ceros a la izquierda: las tres formas que acepta el analizador léxico.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "lexico",
+        "numeros"
+      ],
+      "sql": "SELECT .5 AS medio, 1. AS uno_con_punto, 0002 AS con_ceros",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "medio",
+          "uno_con_punto",
+          "con_ceros"
+        ],
+        "rows": [
+          [
+            0.5,
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N06 · Signos unarios encadenados",
+      "description": "Dos signos unarios seguidos sobre una columna numérica; el último se aplica primero y el primero decide el signo final.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "unario"
+      ],
+      "sql": "SELECT - -aforo_maximo AS doble_menos, + +aforo_maximo AS doble_mas FROM sedes ORDER BY id_sede LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "doble_menos",
+          "doble_mas"
+        ],
+        "rows": [
+          [
+            4500,
+            4500
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N07 · Operadores de comparación alternativos",
+      "description": "Los operadores == y != se leen como = y <>; se prueban además <= y >= sobre literales.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "comparacion"
+      ],
+      "sql": "SELECT (1 == 1) AS igual_doble, (1 != 2) AS distinto, (2 <> 2) AS distinto_angulo, (3 <= 3) AS menor_igual, (1 >= 2) AS mayor_igual",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "igual_doble",
+          "distinto",
+          "distinto_angulo",
+          "menor_igual",
+          "mayor_igual"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            false,
+            true,
+            false
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N08 · Concatenación, prioridad aritmética y módulo",
+      "description": "Concatenación de texto y número, paréntesis que fuerzan la precedencia, módulo y concatenación con NULL.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "concatenacion",
+        "aritmetica"
+      ],
+      "sql": "SELECT 'a' || 1 AS texto_y_numero, (1 + 2) * 3 AS prioridad, 7 % 4 AS resto, NULL || 'x' AS concat_nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "texto_y_numero",
+          "prioridad",
+          "resto",
+          "concat_nulo"
+        ],
+        "rows": [
+          [
+            "a1",
+            9,
+            3,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N09 · Lógica de tres valores",
+      "description": "OR, AND y NOT combinados con NULL: los tres resultados que no son simplemente verdaderos.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "nulos"
+      ],
+      "sql": "SELECT (NULL OR TRUE) AS o_verdadero, (FALSE AND NULL) AS y_falso, NOT NULL AS no_nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "o_verdadero",
+          "y_falso",
+          "no_nulo"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N10 · Punto y coma final seguido de comentario",
+      "description": "La consulta termina con punto y coma y luego un comentario de línea; nada más puede quedar después.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "lexico",
+        "punto-y-coma"
+      ],
+      "sql": "SELECT id_sede AS id FROM sedes ORDER BY id_sede LIMIT 1; -- comentario final",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N11 · DISTINCT sin FROM",
+      "description": "Una consulta DISTINCT sin FROM trabaja sobre una sola fila y no necesita tablas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "select",
+        "distinct",
+        "sin-from"
+      ],
+      "sql": "SELECT DISTINCT 1 AS uno, 'x' AS letra",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "uno",
+          "letra"
+        ],
+        "rows": [
+          [
+            1,
+            "x"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N12 · Funciones escalares sin FROM",
+      "description": "Llamadas a funciones escalares y a IF en una consulta sin FROM, todas con literales.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "funciones",
+        "sin-from"
+      ],
+      "sql": "SELECT ABS(-3) AS absoluto, UPPER('hola') AS mayusculas, SUBSTR('abcdef', 2, 2) AS trozo, IF(1 = 1, 'si', 'no') AS condicional",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "absoluto",
+          "mayusculas",
+          "trozo",
+          "condicional"
+        ],
+        "rows": [
+          [
+            3,
+            "HOLA",
+            "bc",
+            "si"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N13 · Subconsulta escalar con SELECT y con VALUES",
+      "description": "Dos subconsultas escalares en la proyección: una cuenta filas y otra es una consulta VALUES.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "subconsultas",
+        "values"
+      ],
+      "sql": "SELECT (SELECT COUNT(*) FROM sedes) AS total, (VALUES (2 + 3)) AS cinco",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "total",
+          "cinco"
+        ],
+        "rows": [
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N14 · Estrella calificada con alias de tabla",
+      "description": "La estrella del alias de tabla se expande a todas las columnas de la fuente y se ordena por el identificador.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "select",
+        "estrella",
+        "alias"
+      ],
+      "sql": "SELECT t.* FROM sedes AS t ORDER BY t.id_sede LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id_sede",
+          "nombre",
+          "ciudad",
+          "pais",
+          "aforo_maximo",
+          "es_principal",
+          "telefono",
+          "anio_fundacion"
+        ],
+        "rows": [
+          [
+            1,
+            "Campus Norte",
+            "Madrid",
+            "España",
+            4500,
+            true,
+            "910111222",
+            1968
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N15 · Tabla derivada VALUES con alias de columnas",
+      "description": "Una tabla derivada VALUES declara dos nombres de columna y se ordena por la segunda.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "values",
+        "tabla-derivada"
+      ],
+      "sql": "SELECT v.letra AS letra, v.numero AS numero FROM (VALUES ('b', 2), ('a', 1)) AS v (letra, numero) ORDER BY v.numero",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letra",
+          "numero"
+        ],
+        "rows": [
+          [
+            "a",
+            1
+          ],
+          [
+            "b",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N16 · Consulta VALUES con ORDER BY y LIMIT",
+      "description": "La consulta VALUES usa el nombre implícito column1 para ordenar y recortar el resultado.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "values",
+        "order-by",
+        "limit"
+      ],
+      "sql": "VALUES (3), (1), (2) ORDER BY column1 DESC LIMIT 2",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            3
+          ],
+          [
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N17 · Subconsulta derivada con alias",
+      "description": "Una subconsulta en el FROM con su alias obligatorio se lee como tabla y expone la columna n.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "subconsultas",
+        "tabla-derivada"
+      ],
+      "sql": "SELECT t.n AS n FROM (SELECT COUNT(*) AS n FROM sedes) AS t",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N18 · Alias de proyección usado en WHERE",
+      "description": "WHERE filtra por el alias miles definido en el SELECT; es la extensión del dialecto para alias de salida.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "alias",
+        "where"
+      ],
+      "sql": "SELECT aforo_maximo / 1000 AS miles, id_sede AS id FROM sedes WHERE miles >= 1 ORDER BY id LIMIT 2",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "miles",
+          "id"
+        ],
+        "rows": [
+          [
+            4.5,
+            1
+          ],
+          [
+            2.8,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N19 · HAVING sin GROUP BY",
+      "description": "HAVING sin GROUP BY filtra el único grupo global que forman todas las filas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "having"
+      ],
+      "sql": "SELECT COUNT(*) AS filas FROM sedes HAVING COUNT(*) > 0",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "filas"
+        ],
+        "rows": [
+          [
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N20 · GROUP BY con una expresión",
+      "description": "El GROUP BY repite la expresión del SELECT y agrupa por la primera letra de la categoría.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "group-by"
+      ],
+      "sql": "SELECT SUBSTR(ciudad, 1, 1) AS inicial, COUNT(*) AS filas FROM sedes GROUP BY SUBSTR(ciudad, 1, 1) ORDER BY inicial",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "inicial",
+          "filas"
+        ],
+        "rows": [
+          [
+            "B",
+            1
+          ],
+          [
+            "M",
+            1
+          ],
+          [
+            "S",
+            1
+          ],
+          [
+            "V",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N21 · ORDER BY con DESC y NULLS LAST",
+      "description": "Los nulos deben ir al final aunque la dirección sea descendente, y el identificador desempata.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "order-by",
+        "nulls"
+      ],
+      "sql": "SELECT telefono AS valor, id_sede AS id FROM sedes ORDER BY telefono DESC NULLS LAST, id_sede",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "valor",
+          "id"
+        ],
+        "rows": [
+          [
+            "954333444",
+            2
+          ],
+          [
+            "910111222",
+            1
+          ],
+          [
+            "601555666",
+            4
+          ],
+          [
+            null,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N22 · ORDER BY por posición y por alias",
+      "description": "La primera clave ordena por la posición 2 del resultado y la segunda por el alias etiqueta.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "order-by",
+        "alias"
+      ],
+      "sql": "SELECT nombre AS etiqueta, aforo_maximo AS numero FROM sedes ORDER BY 2 DESC, etiqueta ASC LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "etiqueta",
+          "numero"
+        ],
+        "rows": [
+          [
+            "Campus Norte",
+            4500
+          ],
+          [
+            "Campus Andino",
+            3200
+          ],
+          [
+            "Campus Sur",
+            2800
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N23 · Límite cero",
+      "description": "Un LIMIT 0 no devuelve filas aunque la consulta sea válida.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "limit"
+      ],
+      "sql": "SELECT id_sede AS id FROM sedes ORDER BY id_sede LIMIT 0",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N24 · NOT BETWEEN, NOT LIKE y ESCAPE",
+      "description": "Se prueba el BETWEEN negado, el LIKE negado y el carácter de escape con guion bajo literal frente al comodín.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "between",
+        "like"
+      ],
+      "sql": "SELECT (5 NOT BETWEEN 1 AND 3) AS fuera_rango, ('abc' NOT LIKE 'a%') AS no_empieza, ('a_c' LIKE 'a!_c' ESCAPE '!') AS guion_literal, ('abc' LIKE 'a_c') AS comodin",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "fuera_rango",
+          "no_empieza",
+          "guion_literal",
+          "comodin"
+        ],
+        "rows": [
+          [
+            true,
+            false,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N25 · IN y NOT IN con expresiones y NULL",
+      "description": "La lista de IN admite expresiones; un NULL dentro de la lista deja el resultado en NULL.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "in"
+      ],
+      "sql": "SELECT (2 IN (1, 1 + 1, 3)) AS dentro, (2 NOT IN (1, 3)) AS fuera, (NULL IN (1, 2)) AS nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "dentro",
+          "fuera",
+          "nulo"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N26 · IN y NOT IN sobre una consulta VALUES",
+      "description": "El lado derecho de IN es una consulta VALUES entre paréntesis.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "in",
+        "values"
+      ],
+      "sql": "SELECT (9 IN (VALUES (1), (9))) AS dentro, (10 NOT IN (VALUES (1), (9))) AS fuera",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "dentro",
+          "fuera"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N27 · EXISTS y NOT EXISTS",
+      "description": "EXISTS en la proyección y NOT EXISTS en la misma consulta, con una subconsulta que encuentra o no filas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "exists"
+      ],
+      "sql": "SELECT EXISTS (SELECT 1 FROM sedes WHERE id_sede = 1) AS existe, NOT EXISTS (SELECT 1 FROM sedes WHERE id_sede = -1) AS no_existe",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "existe",
+          "no_existe"
+        ],
+        "rows": [
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N28 · ANY, SOME y ALL cuantificados",
+      "description": "Los tres cuantificadores se prueban con una consulta VALUES o SELECT y una comparación por igualdad.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "cuantificadores"
+      ],
+      "sql": "SELECT (2 = ANY (VALUES (1), (2))) AS any_igual, (2 = SOME (SELECT id_sede FROM sedes WHERE id_sede = 2)) AS some_igual, (2 = ALL (VALUES (2), (2))) AS all_igual",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "any_igual",
+          "some_igual",
+          "all_igual"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N29 · Comparaciones encadenadas y NOT",
+      "description": "La comparación encadenada se evalúa de izquierda a derecha y NOT se aplica a la comparación entre paréntesis.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "expresiones",
+        "comparacion",
+        "not"
+      ],
+      "sql": "SELECT (1 < 2) AS menor, (1 = 1 = TRUE) AS cadena_verdadera, NOT (1 = 2) AS negado",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "menor",
+          "cadena_verdadera",
+          "negado"
+        ],
+        "rows": [
+          [
+            true,
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N30 · CASE buscado con CASE anidado",
+      "description": "Un CASE buscado contiene otro CASE en la rama THEN y comprueba un booleano de la tabla.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "case",
+        "anidamiento"
+      ],
+      "sql": "SELECT CASE WHEN aforo_maximo > 0 THEN CASE WHEN es_principal THEN 'activo' ELSE 'inactivo' END ELSE 'no positivo' END AS clase FROM sedes ORDER BY id_sede LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "clase"
+        ],
+        "rows": [
+          [
+            "activo"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N31 · CASE simple y rama ELSE con NULL",
+      "description": "La forma simple compara el valor con cada WHEN; la buscada devuelve NULL como tipo compatible.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "case"
+      ],
+      "sql": "SELECT CASE 2 WHEN 1 THEN 'uno' WHEN 2 THEN 'dos' ELSE 'otro' END AS simple, CASE WHEN 1 = 1 THEN 'si' ELSE NULL END AS con_nulo",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "simple",
+          "con_nulo"
+        ],
+        "rows": [
+          [
+            "dos",
+            "si"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N32 · Funciones de nulos y condicional",
+      "description": "COALESCE y IFNULL eligen el primer valor no nulo; NULLIF devuelve NULL cuando coinciden; IF con condición nula elige ELSE.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "funciones",
+        "nulos"
+      ],
+      "sql": "SELECT COALESCE(NULL, telefono, 'sin dato') AS valor, IFNULL(NULL, 0) AS cero, NULLIF(1, 1) AS iguales, IF(NULL, 'si', 'no') AS nulo_cond FROM sedes ORDER BY id_sede LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "valor",
+          "cero",
+          "iguales",
+          "nulo_cond"
+        ],
+        "rows": [
+          [
+            "910111222",
+            0,
+            null,
+            "no"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N33 · GROUP_CONCAT con opciones en orden no canónico",
+      "description": "SEPARATOR se escribe antes que TOP y ORDER BY; las opciones pueden ir en cualquier orden dentro de la llamada.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT nombre SEPARATOR '|' TOP 2 ORDER BY nombre DESC) AS lista FROM sedes",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "lista"
+        ],
+        "rows": [
+          [
+            "Campus del Mar|Campus Sur"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N34 · GROUP_CONCAT con el nombre entre corchetes",
+      "description": "El nombre GROUP_CONCAT se reconoce también entre corchetes, porque el analizador compara su valor sin distinguir mayúsculas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "group-concat",
+        "corchetes"
+      ],
+      "sql": "SELECT [GROUP_CONCAT](nombre ORDER BY nombre ASC SEPARATOR '; ') AS lista FROM sedes",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "lista"
+        ],
+        "rows": [
+          [
+            "Campus Andino; Campus Norte; Campus Sur; Campus del Mar"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N35 · Agregados con DISTINCT",
+      "description": "COUNT, SUM y AVG con DISTINCT dentro de la llamada; se prueban los tres agregados con el modificador.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT ciudad) AS categorias, SUM(DISTINCT aforo_maximo) AS suma, AVG(DISTINCT aforo_maximo) AS media FROM sedes",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "categorias",
+          "suma",
+          "media"
+        ],
+        "rows": [
+          [
+            4,
+            12400,
+            3100
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N36 · LEFT OUTER JOIN explícito",
+      "description": "La palabra OUTER opcional del LEFT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado izquierdo.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "join",
+        "left"
+      ],
+      "sql": "SELECT t.id_sede AS id, c.id_edificio AS hijo FROM sedes AS t LEFT OUTER JOIN edificios AS c ON c.id_sede = t.id_sede ORDER BY t.id_sede, c.id_edificio LIMIT 4",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijo"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N37 · RIGHT OUTER JOIN explícito",
+      "description": "La palabra OUTER opcional del RIGHT JOIN se escribe de forma explícita y las filas sin pareja conservan su lado derecho.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "join",
+        "right"
+      ],
+      "sql": "SELECT t.id_sede AS id, c.id_edificio AS hijo FROM sedes AS t RIGHT OUTER JOIN edificios AS c ON c.id_sede = t.id_sede ORDER BY c.id_edificio, t.id_sede LIMIT 4",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijo"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N38 · JOIN sin INNER",
+      "description": "JOIN sin la palabra INNER equivale a un INNER JOIN y ON sigue siendo obligatorio.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "join",
+        "inner"
+      ],
+      "sql": "SELECT t.id_sede AS id, c.id_edificio AS hijo FROM sedes AS t JOIN edificios AS c ON c.id_sede = t.id_sede ORDER BY t.id_sede, c.id_edificio LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijo"
+        ],
+        "rows": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N39 · EXCEPT DISTINCT con ORDER BY",
+      "description": "EXCEPT con DISTINCT explícito elimina el valor 2 y ordena el resultado combinado por su primera columna.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "conjuntos",
+        "except"
+      ],
+      "sql": "SELECT id_sede AS n FROM sedes WHERE id_sede IN (1, 2) EXCEPT DISTINCT SELECT 2 ORDER BY 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N40 · INTERSECT DISTINCT con ORDER BY",
+      "description": "INTERSECT con DISTINCT explícito deja los identificadores comunes y ordena la intersección.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "conjuntos",
+        "intersect"
+      ],
+      "sql": "SELECT id_sede AS n FROM sedes WHERE id_sede <= 3 INTERSECT DISTINCT SELECT id_sede FROM sedes WHERE id_sede >= 2 ORDER BY 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "n"
+        ],
+        "rows": [
+          [
+            2
+          ],
+          [
+            3
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N41 · UNION ALL entre VALUES y SELECT",
+      "description": "El operando izquierdo es una consulta VALUES, el derecho un SELECT y el ORDER BY final actúa sobre la unión.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "conjuntos",
+        "union",
+        "values"
+      ],
+      "sql": "VALUES (10), (20) UNION ALL SELECT id_sede FROM sedes WHERE id_sede = 1 ORDER BY 1 DESC LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "column1"
+        ],
+        "rows": [
+          [
+            20
+          ],
+          [
+            10
+          ],
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N42 · Subconsulta escalar correlacionada",
+      "description": "La subconsulta cuenta los hijos de cada fila exterior usando el alias t desde dentro.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "subconsultas",
+        "correlacion"
+      ],
+      "sql": "SELECT t.id_sede AS id, (SELECT COUNT(*) FROM edificios AS c WHERE c.id_sede = t.id_sede) AS hijos FROM sedes AS t ORDER BY t.id_sede LIMIT 3",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id",
+          "hijos"
+        ],
+        "rows": [
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N43 · Nombre de tabla cualificando columnas",
+      "description": "Las columnas se cualifican con el nombre de la tabla en el SELECT y en el ORDER BY, sin usar alias.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "select",
+        "cualificacion"
+      ],
+      "sql": "SELECT sedes.id_sede AS id FROM sedes ORDER BY sedes.id_sede LIMIT 1",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "id"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N44 · PIVOT con FILTER (WHERE) y totales",
+      "description": "Dos medidas condicionales con FILTER: una cuenta filas con número positivo y otra suma solo las filas con el booleano verdadero.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "filter",
+        "totales"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES COUNT(*) FILTER (WHERE aforo_maximo > 0) AS positivos, SUM(aforo_maximo) FILTER (WHERE es_principal) AS activos TOTALS ON ROWS GRAND ON COLUMNS GRAND",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false · positivos",
+          "false · activos",
+          "true · positivos",
+          "true · activos",
+          "Grand total · positivos",
+          "Grand total · activos"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            null,
+            1,
+            4500,
+            1,
+            4500
+          ],
+          [
+            "Sevilla",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Grand total",
+            3,
+            null,
+            1,
+            4500,
+            4,
+            4500
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N45 · PIVOT con agregado DISTINCT y FILTER",
+      "description": "Un agregado DISTINCT puede llevar FILTER; se cuentan los valores numéricos distintos no negativos.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "filter",
+        "distinct"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES COUNT(DISTINCT aforo_maximo) FILTER (WHERE aforo_maximo >= 0) AS distintos",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N46 · TOTALS ALL con etiqueta, ONLY y COMPUTE",
+      "description": "ALL combina sus opciones: POSITION BEFORE, una etiqueta propia, ONLY sobre una medida y el cálculo desde el origen.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "totales",
+        "only"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad, nombre COLUMNS es_principal VALUES COUNT(*) AS n, SUM(aforo_maximo) AS total TOTALS ALL POSITION BEFORE AS 'Total' ONLY n COMPUTE FROM SOURCE",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "nombre",
+          "Total · n",
+          "Total · total",
+          "false · n",
+          "false · total",
+          "true · n",
+          "true · total"
+        ],
+        "rows": [
+          [
+            "Total",
+            "",
+            4,
+            null,
+            3,
+            null,
+            1,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Bogotá",
+            "Campus Andino",
+            1,
+            null,
+            1,
+            3200,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            null,
+            null,
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            "Campus Norte",
+            1,
+            null,
+            null,
+            null,
+            1,
+            4500
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Sevilla",
+            "Campus Sur",
+            1,
+            null,
+            1,
+            2800,
+            null,
+            null
+          ],
+          [
+            "Total",
+            "",
+            1,
+            null,
+            1,
+            null,
+            null,
+            null
+          ],
+          [
+            "Valencia",
+            "Campus del Mar",
+            1,
+            null,
+            1,
+            1900,
+            null,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N47 · Opciones de un total en orden libre",
+      "description": "Las opciones AS, ONLY y POSITION de un total se escriben en un orden distinto al habitual y deben leerse igual.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "totales"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad, nombre COLUMNS es_principal VALUES COUNT(*) AS n TOTALS ON ROWS GRAND AS 'Total filas' ONLY n POSITION BEFORE",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "nombre",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Total filas",
+            "",
+            3,
+            1,
+            4
+          ],
+          [
+            "Bogotá",
+            "Campus Andino",
+            1,
+            null,
+            1
+          ],
+          [
+            "Madrid",
+            "Campus Norte",
+            null,
+            1,
+            1
+          ],
+          [
+            "Sevilla",
+            "Campus Sur",
+            1,
+            null,
+            1
+          ],
+          [
+            "Valencia",
+            "Campus del Mar",
+            1,
+            null,
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N48 · LIMIT sin RANKED BY usando el ORDER BY del eje",
+      "description": "Sin RANKED BY, el LIMIT aplica el ORDER BY del mismo eje y deja las dos primeras categorías.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "limit",
+        "order-by"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad ORDER BY ciudad DESC LIMIT 2 COLUMNS es_principal VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Valencia",
+            1,
+            null
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N49 · LIMIT con parámetro de rango",
+      "description": "El valor de LIMIT es un parámetro de rango; la prueba usa el primer valor por defecto.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "limit",
+        "parametros"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad ORDER BY ciudad LIMIT {{ 1..2 }} COLUMNS es_principal VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N50 · FILL con parámetro de rango",
+      "description": "El relleno de una medida admite un parámetro; la prueba usa el primer valor del rango.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "fill",
+        "parametros"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES AVG(aforo_maximo) AS media FILL {{ 0..1 }}",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            3200,
+            0
+          ],
+          [
+            "Madrid",
+            0,
+            4500
+          ],
+          [
+            "Sevilla",
+            2800,
+            0
+          ],
+          [
+            "Valencia",
+            1900,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N51 · FILL con número negativo decimal",
+      "description": "NO_DATA admite un número con signo negativo y parte decimal como valor de relleno.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES AVG(aforo_maximo) AS media DEFAULT FILL NO_DATA -0.5",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            3200,
+            -0.5
+          ],
+          [
+            "Madrid",
+            -0.5,
+            4500
+          ],
+          [
+            "Sevilla",
+            2800,
+            -0.5
+          ],
+          [
+            "Valencia",
+            1900,
+            -0.5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N52 · Relleno con los dos casos en orden inverso",
+      "description": "NULL_RESULT se escribe antes que NO_DATA; cada caso conserva su propio valor.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "fill"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES AVG(aforo_maximo) AS media DEFAULT FILL NULL_RESULT 'nulo' NO_DATA 'vacio'",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            3200,
+            "vacio"
+          ],
+          [
+            "Madrid",
+            "vacio",
+            4500
+          ],
+          [
+            "Sevilla",
+            2800,
+            "vacio"
+          ],
+          [
+            "Valencia",
+            1900,
+            "vacio"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N53 · KEEP sobre el alias de una medida",
+      "description": "El predicado KEEP usa el alias n de la medida COUNT(*) para quedarse con las categorías con más de una fila.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "keep",
+        "alias"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad KEEP n > 1 COLUMNS es_principal VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": []
+      }
+    },
+    {
+      "name": "N54 · Alias de PIVOT que chocan con palabras reservadas",
+      "description": "Los alias rows, values y limit se escriben entre corchetes porque dentro de PIVOT son palabras reservadas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "alias",
+        "corchetes"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad AS [rows] COLUMNS es_principal AS [values] VALUES COUNT(*) AS [limit]",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "rows",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N55 · PIVOT desde una tabla derivada VALUES",
+      "description": "El origen del PIVOT es una tabla derivada VALUES con sus columnas nombradas entre paréntesis.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "values",
+        "tabla-derivada"
+      ],
+      "sql": "PIVOT FROM (VALUES ('x', 1), ('x', 2), ('y', 1)) AS v (letra, numero) ROWS letra COLUMNS numero VALUES COUNT(*) AS c",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "letra",
+          "1",
+          "2"
+        ],
+        "rows": [
+          [
+            "x",
+            1,
+            1
+          ],
+          [
+            "y",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N56 · PIVOT con comentarios y punto y coma",
+      "description": "El PIVOT lleva comentarios antes y dentro del FROM y termina con punto y coma.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "comentarios"
+      ],
+      "sql": "-- origen con comentario\nPIVOT FROM sedes /* filtro */ ROWS ciudad COLUMNS es_principal VALUES COUNT(*) AS n;",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N57 · PIVOT con CONCAT anidado",
+      "description": "Una medida CONCAT contiene otra llamada CONCAT como argumento y compone el texto con COUNT(*).",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "concat"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES CONCAT('n=', CONCAT(COUNT(*))) AS frase",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            "n=1",
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            "n=1"
+          ],
+          [
+            "Sevilla",
+            "n=1",
+            null
+          ],
+          [
+            "Valencia",
+            "n=1",
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N58 · SHOW sin alias",
+      "description": "SHOW porcentaje sobre el total general en una medida sin alias explícito; el nombre lo deduce el motor.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "show"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES COUNT(*) SHOW PCT_OF_GRAND_TOTAL",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            0.25,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            0.25
+          ],
+          [
+            "Sevilla",
+            0.25,
+            null
+          ],
+          [
+            "Valencia",
+            0.25,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N59 · PIVOT con etiqueta y ocultación de nulos",
+      "description": "Un eje etiqueta su miembro nulo con NULLS AS y el otro lo oculta con NULLS HIDE.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "nulls"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad NULLS AS '(sin ciudad)' COLUMNS es_principal NULLS HIDE VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N60 · PIVOT desde una subconsulta derivada",
+      "description": "El origen del PIVOT es una subconsulta con alias, filtro y dos columnas renombradas.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "subconsulta"
+      ],
+      "sql": "PIVOT FROM (SELECT ciudad AS grupo, es_principal AS activo FROM sedes WHERE aforo_maximo > 0) AS t ROWS grupo COLUMNS activo VALUES COUNT(*) AS n",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "grupo",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null
+          ],
+          [
+            "Valencia",
+            1,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N61 · TOTALS ALL con COMPUTE FROM SOURCE",
+      "description": "TOTALS ALL sin más opciones recorre todos los niveles de los dos ejes y COMPUTE FROM SOURCE recalcula los totales desde el origen completo.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "totales"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES COUNT(*) AS n TOTALS ALL COMPUTE FROM SOURCE",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true",
+          "Grand total"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            1,
+            null,
+            1
+          ],
+          [
+            "Madrid",
+            null,
+            1,
+            1
+          ],
+          [
+            "Sevilla",
+            1,
+            null,
+            1
+          ],
+          [
+            "Valencia",
+            1,
+            null,
+            1
+          ],
+          [
+            "Grand total",
+            3,
+            1,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N62 · GROUP_CONCAT con dos claves de orden y NULLS LAST",
+      "description": "La llamada combina DISTINCT, TOP, dos claves de ORDER BY (una con NULLS LAST) y SEPARATOR; cada opción aparece una sola vez.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "group-concat"
+      ],
+      "sql": "SELECT GROUP_CONCAT(DISTINCT nombre TOP 2 ORDER BY nombre DESC, ciudad ASC NULLS LAST SEPARATOR ',') AS lista FROM sedes",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "lista"
+        ],
+        "rows": [
+          [
+            "Campus del Mar,Campus Sur"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N63 · PIVOT con FILTER dentro de una medida aritmética",
+      "description": "Una medida multiplica por dos un COUNT(*) condicionado con FILTER (WHERE expresión); la condición no puede quedar vacía.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "pivot",
+        "filter"
+      ],
+      "sql": "PIVOT FROM sedes ROWS ciudad COLUMNS es_principal VALUES COUNT(*) FILTER (WHERE aforo_maximo > 0) * 2 AS doble_positivos",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "ciudad",
+          "false",
+          "true"
+        ],
+        "rows": [
+          [
+            "Bogotá",
+            2,
+            null
+          ],
+          [
+            "Madrid",
+            null,
+            2
+          ],
+          [
+            "Sevilla",
+            2,
+            null
+          ],
+          [
+            "Valencia",
+            2,
+            null
+          ]
+        ]
+      }
+    },
+    {
+      "name": "N64 · COUNT DISTINCT sobre una expresión CASE",
+      "description": "COUNT(DISTINCT expresión) admite una expresión CASE; cuenta las categorías de las filas con el booleano verdadero.",
+      "keywords": [
+        "educacion",
+        "ebnf",
+        "agregacion",
+        "distinct"
+      ],
+      "sql": "SELECT COUNT(DISTINCT CASE WHEN es_principal THEN ciudad END) AS categorias_activas, COUNT(*) AS filas FROM sedes",
+      "folder": "N · Casos límite de la EBNF",
+      "color": "#fce4e4",
+      "assert": {
+        "columns": [
+          "categorias_activas",
+          "filas"
+        ],
+        "rows": [
+          [
+            1,
+            4
+          ]
+        ]
+      }
     }
   ],
   "scripts": [

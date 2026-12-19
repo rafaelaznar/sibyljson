@@ -53,6 +53,7 @@ Served over HTTP, the sample buttons read the chosen file from `samples/` with `
 * `node tests/samples.test.js` checks, without a browser, that the six sample projects have a valid multilevel folder tree and that their Markdown documents follow the same hierarchy.
 * `node tests/format.test.js` checks, without a browser, that the SQL and JavaScript formatters keep every token, are idempotent, format the six sample projects and that the Format button and its messages are wired.
 * `node tests/pivot-concat.test.js` checks, without a browser, that the `VALUES` measures of a `PIVOT` accept `CONCAT` over quoted texts and the allowed aggregates, that a null argument propagates and that the `CONCAT` example of every sample project matches its asserted result.
+* `node tests/sibylmarkdown-sync.test.js` checks that sibylmarkdown's two panel sync buttons sit in the top bar centred above the divider, that each one aligns the opposite panel while the fixed panel stays put, that the preview keeps the source line numbers when the document has embeds, and that their labels exist in Spanish and English.
 
 ## License
 

@@ -118,6 +118,9 @@
       'mode.editor': 'Editor',
       'mode.split': 'Dividida',
       'mode.preview': 'Vista previa',
+      'sync.group': 'Sincronizar paneles',
+      'sync.left': 'Fijar la izquierda y mostrar su texto en la derecha',
+      'sync.right': 'Fijar la derecha y mostrar su texto en la izquierda',
       'toolbar.language': 'Idioma',
       'toolbar.data': 'Datos',
       'toolbar.outline': 'Índice',
@@ -261,6 +264,9 @@
       'mode.editor': 'Editor',
       'mode.split': 'Split',
       'mode.preview': 'Preview',
+      'sync.group': 'Sync panels',
+      'sync.left': 'Keep the left panel fixed and show its text on the right',
+      'sync.right': 'Keep the right panel fixed and show its text on the left',
       'toolbar.language': 'Language',
       'toolbar.data': 'Data',
       'toolbar.outline': 'Contents',
@@ -734,9 +740,20 @@ sibylmarkdown.
     });
   };
 
-  const renderDocument = (markdown, template, withLines = false) => {
+  const renderDocument = (markdown, template, withLines = false, lineMap = null) => {
     const tokens = marked.lexer(markdown || '');
     const parts = [];
+    /* The preview markdown may have extra lines around embeds. `lineMap`
+       translates its lines back to the lines of the document the user edits. */
+    const sourceLine = (line) => {
+      if (!lineMap) {
+        return line;
+      }
+      if (line < lineMap.length) {
+        return lineMap[line];
+      }
+      return lineMap.length > 0 ? lineMap[lineMap.length - 1] + 1 : 0;
+    };
     let line = 0;
     tokens.forEach((token) => {
       const span = token.raw ? (token.raw.match(/\n/g) || []).length : 0;
@@ -746,8 +763,10 @@ sibylmarkdown.
         const first = block.firstElementChild;
         if (first) {
           if (withLines) {
-            first.dataset.line = String(line);
-            first.dataset.lineEnd = String(line + Math.max(1, span));
+            const start = sourceLine(line);
+            const end = Math.max(start + 1, sourceLine(line + Math.max(1, span)));
+            first.dataset.line = String(start);
+            first.dataset.lineEnd = String(end);
           }
           parts.push(block.innerHTML);
         }
@@ -781,7 +800,9 @@ sibylmarkdown.
 
   let toastTimer = 0;
   let currentFileHandle = null;
-  let syncing = false;
+  /* Scroll position we have just set on a panel: its scroll event must not
+     trigger the reverse alignment. Long documents can delay that event. */
+  const programmaticScroll = { editor: null, preview: null };
   let renderGeneration = 0;
   let embedCache = new Map();
 
@@ -802,6 +823,8 @@ sibylmarkdown.
     el.editor = $('#editor');
     el.preview = $('#preview');
     el.previewPane = $('.pane-preview');
+    el.syncLeft = $('#sync-left');
+    el.syncRight = $('#sync-right');
     el.langSelect = $('#lang-select');
     el.templateToggle = $('#template-toggle');
     el.panel = $('#template-panel');
@@ -1097,7 +1120,7 @@ sibylmarkdown.
     }
     const topLine = editorLineForY(el.editor.scrollTop);
     const maxScroll = Math.max(0, el.previewPane.scrollHeight - el.previewPane.clientHeight);
-    el.previewPane.scrollTop = clamp(previewYForLine(topLine), 0, maxScroll);
+    setScrollTop(el.previewPane, clamp(previewYForLine(topLine), 0, maxScroll), 'preview');
   };
 
   const alignEditorToPreview = () => {
@@ -1106,20 +1129,35 @@ sibylmarkdown.
     }
     const line = previewLineForY(el.previewPane.scrollTop);
     const maxScroll = Math.max(0, el.editor.scrollHeight - el.editor.clientHeight);
-    el.editor.scrollTop = clamp(editorYForLine(line), 0, maxScroll);
+    setScrollTop(el.editor, clamp(editorYForLine(line), 0, maxScroll), 'editor');
+  };
+
+  const setScrollTop = (panel, value, key) => {
+    const before = panel.scrollTop;
+    panel.scrollTop = value;
+    if (Math.abs(panel.scrollTop - before) > 0.5) {
+      programmaticScroll[key] = panel.scrollTop;
+    }
+  };
+
+  const onPanelScroll = (source) => {
+    const panel = source === 'editor' ? el.editor : el.previewPane;
+    const expected = programmaticScroll[source];
+    if (expected !== null) {
+      programmaticScroll[source] = null;
+      if (Math.abs(panel.scrollTop - expected) <= 1) {
+        return;
+      }
+    }
+    syncScrollPosition(source);
   };
 
   const syncScrollPosition = (source) => {
-    if (syncing) {
-      return;
-    }
-    syncing = true;
     if (source === 'editor') {
       alignPreviewToEditor();
     } else {
       alignEditorToPreview();
     }
-    requestAnimationFrame(() => { syncing = false; });
   };
 
   const changeEditorFontSize = (delta) => {
@@ -1302,7 +1340,7 @@ sibylmarkdown.
   const buildPreviewMarkdown = (markdown) => {
     const directives = scanDirectives(markdown);
     if (directives.length === 0) {
-      return { markdown, directives };
+      return { markdown, directives, lineMap: null };
     }
     const lines = markdown.split('\n');
     const byIndex = new Map();
@@ -1311,14 +1349,20 @@ sibylmarkdown.
       byIndex.set(directive.index, directive);
     });
     const out = [];
+    /* Source line of every line of the preview markdown. The blank lines that
+       surround an embed belong to the line of its directive, so the blocks of
+       the preview keep the line numbers of the original document. */
+    const lineMap = [];
     lines.forEach((line, index) => {
       if (byIndex.has(index)) {
         out.push('', `<div class="mk-embed" data-mk-embed="${byIndex.get(index).id}"></div>`, '');
+        lineMap.push(index, index, index);
       } else {
         out.push(line);
+        lineMap.push(index);
       }
     });
-    return { markdown: out.join('\n'), directives };
+    return { markdown: out.join('\n'), directives, lineMap };
   };
 
   const buildResolvedMarkdown = (markdown, directives, results) => {
@@ -1999,7 +2043,7 @@ sibylmarkdown.
       return;
     }
     const prepared = buildPreviewMarkdown(state.content);
-    el.preview.innerHTML = renderDocument(prepared.markdown, state.template, true);
+    el.preview.innerHTML = renderDocument(prepared.markdown, state.template, true, prepared.lineMap);
     invalidatePreviewPoints();
     invalidateEditorLayout();
     if (prepared.directives.length > 0) {
@@ -3039,8 +3083,10 @@ sibylmarkdown.
       });
     });
 
-    el.editor.addEventListener('scroll', () => syncScrollPosition('editor'));
-    el.previewPane.addEventListener('scroll', () => syncScrollPosition('preview'));
+    el.editor.addEventListener('scroll', () => onPanelScroll('editor'));
+    el.previewPane.addEventListener('scroll', () => onPanelScroll('preview'));
+    el.syncLeft.addEventListener('click', () => syncScrollPosition('editor'));
+    el.syncRight.addEventListener('click', () => syncScrollPosition('preview'));
     window.addEventListener('resize', () => {
       invalidatePreviewPoints();
       invalidateEditorLayout();
@@ -3296,6 +3342,138 @@ sibylmarkdown.
       assert(document.querySelector('[data-insert-name="q3"]') === null, 'and the unrelated root is left out');
       assert(document.querySelectorAll('.data-folder').length === 2, 'the parent and the child are painted');
     });
+    check('When_SyncButtons_Expect_LeftAndRightAroundTheDivider', () => {
+      const left = document.querySelector('#sync-left');
+      const right = document.querySelector('#sync-right');
+      assert(left && right, 'the two sync buttons exist');
+      const group = left.closest('.sync-buttons');
+      assert(group && group === right.closest('.sync-buttons'), 'the buttons share one group');
+      assert(group.closest('.app-bar'), 'the group lives in the top bar');
+      assert(left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING, 'the left button comes first');
+      assert(left.dataset.i18nTitle === 'sync.left', 'the left button is translated');
+      assert(right.dataset.i18nTitle === 'sync.right', 'the right button is translated');
+      const savedMode = state.mode;
+      try {
+        state.mode = 'split';
+        applyMode();
+        const bar = document.querySelector('.app-bar').getBoundingClientRect();
+        const box = group.getBoundingClientRect();
+        const centre = (bar.left + bar.right) / 2;
+        if (getComputedStyle(group).position === 'absolute') {
+          assert(Math.abs((box.left + box.right) / 2 - centre) <= 1, 'the group is centred above the divider');
+          assert(Math.abs((box.top + box.bottom) / 2 - (bar.top + bar.bottom) / 2) <= 1, 'the group sits in the top bar');
+          assert(left.getBoundingClientRect().right <= centre + 0.5, 'the left button sits left of the divider');
+          assert(right.getBoundingClientRect().left >= centre - 0.5, 'the right button sits right of the divider');
+        } else {
+          assert(box.top >= bar.top - 1 && box.bottom <= bar.bottom + 1, 'the group sits in the top bar');
+        }
+      } finally {
+        state.mode = savedMode;
+        applyMode();
+      }
+    });
+    check('When_LongDocumentWithEmbeds_Expect_PreviewKeepsTheSourceLines', () => {
+      const saved = {
+        content: state.content,
+        value: el.editor.value,
+        editorScroll: el.editor.scrollTop,
+        previewScroll: el.previewPane.scrollTop,
+        mode: state.mode,
+      };
+      try {
+        state.mode = 'split';
+        applyMode();
+        const lines = [];
+        for (let i = 0; i < 120; i += 1) {
+          lines.push(`## Section ${i}`, '', `Text of paragraph ${i}.`, '', `{{query:missing-${i}}}`, '', `Text after ${i}.`, '');
+        }
+        state.content = lines.join('\n');
+        el.editor.value = state.content;
+        renderPreview();
+        const first = el.preview.querySelector('[data-mk-embed="0"]');
+        const later = el.preview.querySelector('[data-mk-embed="60"]');
+        assert(first, 'the first embed is rendered');
+        assert(later, 'the embed after sixty directives is rendered');
+        assert(Number(first.dataset.line) === 4, 'the first embed keeps the source line of its directive');
+        assert(Number(later.dataset.line) === 484, 'the later embed keeps the source line of its directive');
+        const editorMax = el.editor.scrollHeight - el.editor.clientHeight;
+        if (editorMax <= 0) {
+          return;
+        }
+        el.editor.scrollTop = Math.round(editorMax * 0.5);
+        el.syncLeft.click();
+        const topLine = Math.round(editorLineForY(el.editor.scrollTop));
+        const paneRect = el.previewPane.getBoundingClientRect();
+        const top = previewBlocks().find((block) => block.getBoundingClientRect().bottom > paneRect.top + 1);
+        assert(top, 'the preview has a visible block');
+        assert(
+          Math.abs(Number(top.dataset.line) - topLine) <= 8,
+          'the preview top line follows the editor top line after many embeds',
+        );
+      } finally {
+        state.content = saved.content;
+        el.editor.value = saved.value;
+        state.mode = saved.mode;
+        applyMode();
+        renderPreview();
+        el.editor.scrollTop = saved.editorScroll;
+        el.previewPane.scrollTop = saved.previewScroll;
+      }
+    });
+    check('When_SyncButtonsPressed_Expect_SourceFixedAndTargetAligned', () => {
+      const saved = {
+        content: state.content,
+        value: el.editor.value,
+        editorScroll: el.editor.scrollTop,
+        previewScroll: el.previewPane.scrollTop,
+        mode: state.mode,
+      };
+      try {
+        state.mode = 'split';
+        applyMode();
+        const lines = [];
+        for (let i = 0; i < 240; i += 1) {
+          lines.push(`## Section ${i}`, '', `Text of paragraph ${i}.`, '');
+        }
+        state.content = lines.join('\n');
+        el.editor.value = state.content;
+        renderPreview();
+        const editorMax = el.editor.scrollHeight - el.editor.clientHeight;
+        const previewMax = el.previewPane.scrollHeight - el.previewPane.clientHeight;
+        if (editorMax <= 0 || previewMax <= 0) {
+          return;
+        }
+        const editorTop = Math.round(editorMax * 0.4);
+        el.editor.scrollTop = editorTop;
+        const editorBefore = el.editor.scrollTop;
+        el.syncLeft.click();
+        assert(Math.abs(el.editor.scrollTop - editorBefore) <= 2, 'the left panel stays fixed');
+        const previewExpected = clamp(previewYForLine(editorLineForY(editorBefore)), 0, previewMax);
+        assert(
+          Math.abs(el.previewPane.scrollTop - previewExpected) <= 2,
+          'the right panel shows at its top the text at the top of the left panel',
+        );
+
+        const previewTop = Math.round(previewMax * 0.6);
+        el.previewPane.scrollTop = previewTop;
+        const previewBefore = el.previewPane.scrollTop;
+        el.syncRight.click();
+        assert(Math.abs(el.previewPane.scrollTop - previewBefore) <= 2, 'the right panel stays fixed');
+        const editorExpected = clamp(editorYForLine(previewLineForY(previewBefore)), 0, editorMax);
+        assert(
+          Math.abs(el.editor.scrollTop - editorExpected) <= 2,
+          'the left panel shows at its top the text at the top of the right panel',
+        );
+      } finally {
+        state.content = saved.content;
+        el.editor.value = saved.value;
+        state.mode = saved.mode;
+        applyMode();
+        renderPreview();
+        el.editor.scrollTop = saved.editorScroll;
+        el.previewPane.scrollTop = saved.previewScroll;
+      }
+    });
     check('When_IntersectAndExcept_Expect_SetOperationRows', () => {
       const table = ENGINE.Model.createTable('t', [{ name: 'id' }, { name: 'v' }]);
       table.rows = [{ id: 1, v: 1 }, { id: 2, v: 2 }, { id: 3, v: 2 }];
@@ -3504,4 +3682,3 @@ sibylmarkdown.
 
   document.addEventListener('DOMContentLoaded', init);
 })();
-

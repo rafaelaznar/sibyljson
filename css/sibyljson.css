@@ -1,0 +1,3058 @@
+/* =====================================================================
+       sibyljson · stylesheet
+       Theme: white, dense, native browser controls.
+       ===================================================================== */
+
+/* --- 0. Colour themes ------------------------------------------------ */
+/*  Every colour of the interface is a token, so a theme only changes the
+       tokens and the layout stays the same. «claro» is the original look.  */
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --fg: #000;
+  --text-2: #333;
+  --text-muted: #555;
+  --text-soft: #666;
+  --text-faint: #777;
+  --text-dim: #888;
+  --disabled: #bbb;
+  --disabled-strong: #999;
+  --on-dark: #fff;
+  --border-strong: #999;
+  --border-mid: #888;
+  --border: #bbb;
+  --border-soft: #ccc;
+  --border-faint: #ddd;
+  --hairline: #e2e2e2;
+  --rule-muted: #d9d9d9;
+  --surface: #fafafa;
+  --surface-2: #f2f2f2;
+  --surface-3: #f0f0f0;
+  --surface-4: #ececec;
+  --surface-5: #f6f6f6;
+  --accent: #1a4f8a;
+  --accent-strong: #0b5ed7;
+  --accent-soft: #4a7ebb;
+  --accent-solid: #1a4f8a;
+  --accent-bg: #dce9f9;
+  --accent-bg-2: #d7e7ff;
+  --accent-bg-3: #eef4fb;
+  --accent-border: #b9cde3;
+  --ok: #060;
+  --ok-2: #2f6b2f;
+  --ok-3: #2e7d32;
+  --ok-soft: #9ef29e;
+  --warn: #8a5300;
+  --warn-2: #7a3e00;
+  --warn-3: #b8860b;
+  --warn-4: #d4a017;
+  --warn-bg: #fff4d6;
+  --err: #a00;
+  --err-2: #b00;
+  --err-3: #b00020;
+  --err-bg: #fff6f6;
+  --err-border: #e0c0c0;
+  --highlight: #ffe08a;
+  --tag-purple: #5a3f8a;
+  --tag-purple-border: #c9b9e0;
+  --tag-green: #3f6a2a;
+  --tag-green-border: #c9d9b9;
+  --selected-bg: #333;
+  --selected-fg: #f2f2f2;
+  --selected-muted: #d6d6d6;
+  --shadow: rgba(0, 0, 0, 0.18);
+  --shadow-strong: rgb(0 0 0 / 0.2);
+  --backdrop: rgb(0 0 0 / 0.25);
+  --focus-glow: rgb(26 79 138 / 0.12);
+}
+
+/*  A dark room for long sessions.  */
+[data-theme="oscuro"] {
+  color-scheme: dark;
+  --bg: #1c1d1f;
+  --fg: #e8e9eb;
+  --text-2: #d2d5d9;
+  --text-muted: #b0b5bc;
+  --text-soft: #a2a8b0;
+  --text-faint: #9299a2;
+  --text-dim: #848b94;
+  --disabled: #6b7078;
+  --disabled-strong: #7d838b;
+  --border-strong: #5a6068;
+  --border-mid: #4c525a;
+  --border: #444a52;
+  --border-soft: #3a4047;
+  --border-faint: #33383e;
+  --hairline: #343940;
+  --rule-muted: #3b4047;
+  --surface: #232528;
+  --surface-2: #26292d;
+  --surface-3: #2a2d31;
+  --surface-4: #2e3136;
+  --surface-5: #292c30;
+  --accent: #8db9f0;
+  --accent-strong: #6aa9ff;
+  --accent-soft: #3d6fa8;
+  --accent-solid: #2f5f96;
+  --accent-bg: #24384f;
+  --accent-bg-2: #2a3f59;
+  --accent-bg-3: #202c3a;
+  --accent-border: #3f5c7a;
+  --ok: #7fda9f;
+  --ok-2: #79c98d;
+  --ok-3: #4caf68;
+  --ok-soft: #2e6b45;
+  --warn: #e9c27a;
+  --warn-2: #d9b062;
+  --warn-3: #d4a017;
+  --warn-4: #e3b53a;
+  --warn-bg: #3a3320;
+  --err: #ff8f8f;
+  --err-2: #f27575;
+  --err-3: #ff7b86;
+  --err-bg: #3a2326;
+  --err-border: #6b3a3e;
+  --highlight: #6b5a1e;
+  --tag-purple: #c6b0ee;
+  --tag-purple-border: #5a4a7a;
+  --tag-green: #a8d8a0;
+  --tag-green-border: #4a6b45;
+  --selected-bg: #3a3f47;
+  --selected-fg: #f2f2f2;
+  --selected-muted: #c4c8ce;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --shadow-strong: rgb(0 0 0 / 0.6);
+  --backdrop: rgb(0 0 0 / 0.6);
+  --focus-glow: rgb(141 185 240 / 0.25);
+}
+
+/*  The pastel row of a painted query keeps its colour, but mixed with the
+       dark background so the light text stays readable. Where color-mix is
+       not available, the pastel is kept and the text goes dark.  */
+[data-theme="oscuro"] #list-queries li.has-color {
+  color: #1a1a1a;
+}
+
+[data-theme="oscuro"] #list-queries li.has-color .detail {
+  color: #4a4a4a;
+}
+
+@supports (background: color-mix(in srgb, #fff 30%, #000)) {
+  [data-theme="oscuro"] #list-queries li.has-color {
+    background: color-mix(in srgb, var(--row-color) 30%, var(--bg));
+    color: var(--fg);
+  }
+
+  [data-theme="oscuro"] #list-queries li.has-color .detail {
+    color: var(--text-soft);
+  }
+}
+
+/*  Warm paper for reading and editing.  */
+[data-theme="sepia"] {
+  --bg: #f7f1e5;
+  --fg: #2a2319;
+  --text-2: #3e3528;
+  --text-muted: #5d5142;
+  --text-soft: #6c5f4d;
+  --text-faint: #7d705c;
+  --text-dim: #8b7d68;
+  --disabled: #b3a58e;
+  --disabled-strong: #9c8d76;
+  --border-strong: #a99a82;
+  --border-mid: #b5a68d;
+  --border: #c4b59b;
+  --border-soft: #d3c4aa;
+  --border-faint: #ded1bb;
+  --hairline: #d8cbb5;
+  --rule-muted: #d2c4ad;
+  --surface: #f2ebdd;
+  --surface-2: #eee5d4;
+  --surface-3: #e9dfcc;
+  --surface-4: #e4d8c3;
+  --surface-5: #f0e8d9;
+  --accent: #7a4e1e;
+  --accent-strong: #9a5a16;
+  --accent-soft: #a98b62;
+  --accent-solid: #7a4e1e;
+  --accent-bg: #ead9bd;
+  --accent-bg-2: #e4cfad;
+  --accent-bg-3: #f0e6d3;
+  --accent-border: #cdb894;
+  --selected-bg: #4a3f30;
+  --selected-fg: #f7f1e5;
+  --selected-muted: #ddd0ba;
+  --shadow: rgba(60, 40, 10, 0.18);
+  --focus-glow: rgba(122, 78, 30, 0.18);
+}
+
+/*  Cool blue for data work.  */
+[data-theme="oceano"] {
+  --bg: #f7fbff;
+  --fg: #0b1a2b;
+  --text-2: #1d3348;
+  --text-muted: #405a73;
+  --text-soft: #4c6780;
+  --text-faint: #5d7893;
+  --text-dim: #6c86a0;
+  --disabled: #a4bed6;
+  --disabled-strong: #8aa7c2;
+  --border-strong: #86a4c0;
+  --border-mid: #96b2cc;
+  --border: #a9c2da;
+  --border-soft: #bfd3e6;
+  --border-faint: #cfe0ef;
+  --hairline: #cfe0f0;
+  --rule-muted: #c7d9ea;
+  --surface: #eef5fc;
+  --surface-2: #e6eff9;
+  --surface-3: #dfeaf6;
+  --surface-4: #d7e3f1;
+  --surface-5: #ecf3fa;
+  --accent: #14527f;
+  --accent-strong: #0b5ed7;
+  --accent-soft: #4a7ebb;
+  --accent-solid: #14527f;
+  --accent-bg: #d3e6f8;
+  --accent-bg-2: #c6ddf6;
+  --accent-bg-3: #e7f1fb;
+  --accent-border: #a8c8e4;
+  --selected-bg: #23405c;
+  --selected-fg: #eef7ff;
+  --selected-muted: #cfe2f2;
+  --shadow: rgba(10, 35, 60, 0.18);
+  --focus-glow: rgba(20, 82, 127, 0.16);
+}
+
+/*  Green for calm, focused work.  */
+[data-theme="bosque"] {
+  --bg: #f6faf3;
+  --fg: #14200f;
+  --text-2: #263a1e;
+  --text-muted: #455f38;
+  --text-soft: #4f6b41;
+  --text-faint: #5f7c50;
+  --text-dim: #6d8a5d;
+  --disabled: #aec7a0;
+  --disabled-strong: #94b083;
+  --border-strong: #8ba579;
+  --border-mid: #9bb787;
+  --border: #adc49b;
+  --border-soft: #c3d6b4;
+  --border-faint: #d2e1c6;
+  --hairline: #cde0c4;
+  --rule-muted: #c6dbbb;
+  --surface: #edf4e8;
+  --surface-2: #e5efdf;
+  --surface-3: #dde9d6;
+  --surface-4: #d4e2cc;
+  --surface-5: #eaf2e5;
+  --accent: #2f6b2f;
+  --accent-strong: #1e7b34;
+  --accent-soft: #5b8f4f;
+  --accent-solid: #2f6b2f;
+  --accent-bg: #dcecd2;
+  --accent-bg-2: #cfe6c4;
+  --accent-bg-3: #e9f3e3;
+  --accent-border: #b3ceae;
+  --selected-bg: #2c3f26;
+  --selected-fg: #f2f8ee;
+  --selected-muted: #d5e4cc;
+  --shadow: rgba(20, 40, 12, 0.18);
+  --focus-glow: rgba(47, 107, 47, 0.16);
+}
+
+/* --- 0b. Sibyljson's own question windows -------------------------- */
+/*  Confirmations, notices and prompts are the program's windows, not the
+       browser's: same type, same border and same backdrop as the rest.  */
+#dlg-ask {
+  width: min(480px, 92vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-ask::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-ask .ask-message {
+  margin: 4px 0 10px;
+  max-height: 52vh;
+  overflow: auto;
+  white-space: pre-line;
+}
+
+#dlg-ask .ask-input {
+  width: 100%;
+  margin: 0 0 8px;
+}
+
+#dlg-ask .ask-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding-top: 2px;
+}
+
+/* --- 1. Base and typography ------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font:
+    11px/1.35 system-ui,
+    "Segoe UI",
+    Roboto,
+    Arial,
+    sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+h2 {
+  margin: 6px 4px 2px;
+  font-size: 11px;
+  color: var(--text-2);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+h3 {
+  margin: 8px 0 2px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+
+p {
+  margin: 4px 0;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.warning {
+  color: var(--warn);
+}
+
+.log-ok {
+  color: var(--ok);
+}
+
+.log-err {
+  color: var(--err);
+}
+
+.mono {
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+/* --- 2. General structure ------------------------------------------ */
+
+#header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+  padding: 3px 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+/*  The buttons of the top bar carry an icon beside the word: a little less
+       padding keeps every one of them, and the language picker, in the same
+       line in Spanish (the longest labels).  */
+#header button {
+  padding: 1px 4px;
+}
+
+/* The brand is a button that looks like text: it goes back to the home page. */
+#mark {
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+#mark:hover,
+#mark:focus-visible {
+  text-decoration: underline;
+}
+
+/* Project name: read-only in the bar under the header (it is changed in
+       “Settings”). It is written in full: if it is very long it wraps instead
+       of being trimmed. */
+#project-name {
+  min-width: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+/* Line under the header: the whole project name, the whole path and file
+       name it comes from, and the state of the project (saved or not, test or
+       not). Long names and paths wrap rather than being trimmed. */
+#file-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  align-items: baseline;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+#file-bar .file-bar-project,
+#file-bar .file-bar-file {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+#file-bar .file-bar-file {
+  flex: 1 1 30ch;
+}
+
+#file-bar .file-bar-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+#project-file {
+  min-width: 0;
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+/* Right-hand group of the bar: the language picker. It travels as one
+       piece, so when the bar wraps (long labels in Spanish) the picker does
+       not stay alone in a new line. */
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+#project-dirty {
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+#project-dirty.is-saved {
+  color: var(--ok);
+}
+
+/* Test mode indicator of the project, in the project bar. */
+#project-test {
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.language-picker {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+/* Both keep a stable width, so the group (and the buttons before it) do
+       not move when the language changes: «Language»/«Idioma» and
+       «English»/«Español» have different lengths. */
+.language-picker span {
+  min-width: 5.2em;
+  text-align: right;
+}
+
+#language-select {
+  min-width: 7em;
+}
+
+/*  The label of the settings button changes with the language («Settings»
+        and «Ajustes» are different lengths). Its width is fixed so the language
+        picker at its right does not move sideways when the language changes.  */
+#btn-settings {
+  min-width: 6.5em;
+  justify-content: center;
+}
+
+#project-test.mode-test {
+  border-color: var(--ok);
+  color: var(--ok);
+  font-weight: bold;
+}
+
+/* --- 2b. History bar of visited places ----------------------------- */
+
+/*  The URL never changes, so this bar keeps a link to every place visited:
+       press one to go back to it. It scrolls horizontally when there are many. */
+#history-bar {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 6px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+#history-bar .history-label {
+  flex: none;
+  color: var(--text-soft);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.history-list {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-list li {
+  flex: none;
+}
+
+/*  Each visited place is a small rounded link; a very long name is trimmed
+       with an ellipsis (the whole name stays in the hint). */
+.history-list button {
+  max-width: 26ch;
+  overflow: hidden;
+  padding: 0 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--surface-5);
+  color: var(--accent);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.history-list button:hover,
+.history-list button:focus-visible {
+  background: var(--accent-bg);
+}
+
+/* The place on screen is highlighted and cannot be pressed again. */
+.history-list li.current button {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--fg);
+  font-weight: bold;
+  cursor: default;
+}
+
+#cuerpo {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+#sidebar {
+  width: 480px;
+  flex: none;
+  overflow: auto;
+  padding: 0 2px 8px;
+}
+
+/*  Handle between the sidebar and the view: drag it to change the width of the left column (minimum 140 px, up to half the window), with the arrow keys, or double-click to go back to the starting width.  */
+#separador-sidebar {
+  flex: none;
+  width: 6px;
+  border-right: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+#separador-sidebar:hover,
+#separador-sidebar:focus-visible,
+#separador-sidebar.arrastrando {
+  background: var(--accent-bg);
+  outline: none;
+}
+
+#principal {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+/*  Bottom bar: the message on the left and, while a query or a script is
+        open, the position of the cursor on the right.  */
+#status-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+#status {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#cursor-position {
+  flex: 0 0 auto;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Start-up notice: the first status message, centred and in red. The
+       first user action removes it (see 34-quick-start.js). */
+#status.quick-start {
+  text-align: center;
+  color: #c00;
+  white-space: normal;
+}
+
+/* --- 3. Controls (native look, compact size) -------------- */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* --- 3b. Icons (Astra Icons, MIT; direct inline SVG) --------------- */
+
+/*  Every icon is the same 24 × 24 stroke drawing, painted with the colour
+        of its control (currentColor), so it follows hover, disabled and the
+        native look without a second palette. The size is in em: the icon grows
+        with the type of the place it is in (11 px in the top bar and in the
+        toolbars, 10 px in the sidebar).  */
+.icon {
+  width: 1em;
+  height: 1em;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  vertical-align: -0.15em;
+  pointer-events: none;
+}
+
+/*  A control that carries an icon and a label (or only the icon): the two
+        are aligned in the middle and separated by a hair.  */
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+/*  The two drawings of the layout button: the one of the arrangement that
+        is on (top and bottom, or left and right) is the one shown.  */
+.split-icon-vertical,
+.split-icon-horizontal {
+  visibility: hidden;
+}
+
+#btn-query-split[aria-pressed="false"] .split-icon-vertical,
+#btn-query-split[aria-pressed="true"] .split-icon-horizontal,
+#btn-script-split[aria-pressed="false"] .split-icon-vertical,
+#btn-script-split[aria-pressed="true"] .split-icon-horizontal {
+  visibility: visible;
+}
+
+/* --- 4. Sidebar lists -------------------------------------------- */
+
+.panel h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/*  The panel title looks like text, but it is a button: it opens on the right the summary with every table or every query. Its icon sits before the word, aligned in the middle.  */
+.titulo-panel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.titulo-panel:hover,
+.titulo-panel:focus-visible {
+  text-decoration: underline;
+}
+
+/* Small actions of a panel header: the two «+» (add a table and add a
+       query), the one that adds a folder and the one that folds every
+       folder. They all share the same box, so the headers of the panels look
+       the same. */
+.panel-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5em;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.panel-action:hover,
+.panel-action:focus-visible {
+  color: var(--fg);
+}
+
+/* The actions of a panel travel side by side at the end of the line. */
+.panel-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1px 4px;
+  cursor: pointer;
+}
+
+/*  The item open in its editor stands out over the rest: dark grey with
+       light letters, over the pastel colour of a query row as well.  */
+.list li.selected {
+  background: var(--selected-bg);
+  color: var(--selected-fg);
+}
+
+.list li.selected .detail {
+  color: var(--selected-muted);
+}
+
+/*  The marks and the actions of the selected query are light too, or they
+       would be lost over the dark background. The symbols of its buttons are
+       left as they are: they sit on their own light box.  */
+.list li.selected .mark-test.mode-test {
+  color: var(--ok-soft);
+}
+
+.list .detail {
+  color: var(--text-soft);
+}
+
+/*  The sidebar list of queries and scripts uses a slightly smaller font
+        than the tables one (which is left as it is).  */
+#list-queries {
+  font-size: 9px;
+}
+
+/*  An icon before the name of a query or a script tells them apart in the
+        shared list: a magnifier over a document for a query and code brackets
+        for a script. The icon travels with the name, so it is never separated
+        from it when the row is narrow. */
+#list-queries li[data-kind] > .name {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kind-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.35em;
+  height: 1.35em;
+  line-height: 1;
+}
+
+.kind-icon .icon {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+#list-queries li[data-kind="query"] .kind-icon {
+  color: var(--accent);
+}
+
+#list-queries li[data-kind="script"] .kind-icon {
+  color: var(--warn-2);
+}
+
+#list-queries li.selected .kind-icon {
+  color: inherit;
+}
+
+/*  Results of the keyword search: one button per query or script.  */
+.keyword-results {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 3em;
+  max-height: 45vh;
+  overflow: auto;
+}
+
+.keyword-results button {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+
+.keyword-results button:hover,
+.keyword-results button:focus-visible {
+  background: var(--accent-bg-3);
+  border-color: var(--accent);
+}
+
+.keyword-results button[data-kind="query"] .kind-icon {
+  color: var(--accent);
+}
+
+.keyword-results button[data-kind="script"] .kind-icon {
+  color: var(--warn-2);
+}
+
+.keyword-results button[data-kind="table"] .kind-icon {
+  color: var(--ok-2);
+}
+
+.keyword-results .result-name {
+  font-weight: bold;
+}
+
+.keyword-results .result-keywords {
+  max-width: 60%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Header of a group of a list (the folders of the queries and the whole
+       list of tables). */
+li.folder {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: 4px;
+  padding: 1px 4px;
+  background: var(--surface-3);
+  font-weight: bold;
+  color: var(--text-2);
+}
+
+li.folder .count {
+  margin-left: auto;
+  color: var(--text-soft);
+  font-weight: normal;
+}
+
+/*  A nested folder sits further in, with a lighter background and a guide
+        on the left; the custom property says how deep it is, at any level.  */
+li.folder[data-depth] {
+  padding-left: calc(4px + 14px * var(--folder-depth, 0));
+}
+
+li.folder.subfolder {
+  background: var(--surface-5);
+  border-left: 2px solid var(--rule-muted);
+}
+
+li.folder.subfolder > .name {
+  font-weight: normal;
+}
+
+.list li[data-name][data-depth] {
+  padding-left: calc(12px + 14px * var(--folder-depth, 0));
+}
+
+/* Arrow that folds a group: the header is the widest thing of the
+       sidebar in its row, so it is kept small. */
+li.folder .folder-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+li.folder .folder-toggle:hover,
+li.folder .folder-toggle:focus-visible {
+  color: var(--fg);
+}
+
+/*  The arrows that move a folder up or down inside its list are as small as
+        the rest of its actions; the one that cannot move it any further is left
+        greyed out.  */
+li.folder .move-folder {
+  padding: 0 1px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+li.folder .move-folder:not(:disabled):hover,
+li.folder .move-folder:focus-visible {
+  color: var(--fg);
+}
+
+li.folder .move-folder:disabled {
+  color: var(--disabled);
+  cursor: default;
+}
+
+.list li.folder.drop-target {
+  background: var(--accent-bg-3);
+  outline: 2px solid var(--accent);
+}
+
+.list li[data-name] {
+  padding-left: 12px;
+}
+
+.list li[data-name].dragging {
+  opacity: 0.5;
+}
+
+/* Test mark of each query in the sidebar. */
+.mark-test {
+  white-space: nowrap;
+}
+
+.mark-test.mode-test {
+  color: var(--ok);
+  font-weight: bold;
+}
+
+/* The marks of each sidebar query (test and view) go together. */
+.marcas {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+/* End of a query row of the sidebar: its marks and the icons that move,
+       duplicate, paint and delete the query, side by side and to the right of
+       the name. The icons are centred with the marks, which are text. */
+.row-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.row-actions .duplicate-query,
+.row-actions .copy-name {
+  padding: 0 2px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.row-actions .duplicate-query:hover,
+.row-actions .duplicate-query:focus-visible,
+.row-actions .copy-name:hover,
+.row-actions .copy-name:focus-visible {
+  color: var(--fg);
+}
+
+/*  The rest of the actions of a query row: the arrows that move it inside
+        its folder, the swatch of its background colour and the bin that deletes
+        it. They are as small as the icon that duplicates, so the row stays
+        readable.  */
+.row-actions .move-query,
+.row-actions .color-query,
+.row-actions .delete-query {
+  padding: 0 1px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--text-2);
+}
+
+.row-actions .move-query:not(:disabled):hover,
+.row-actions .move-query:focus-visible,
+.row-actions .delete-query:hover,
+.row-actions .delete-query:focus-visible {
+  color: var(--fg);
+}
+
+/*  The arrow that cannot move the query any further (it is the first or the
+        last one of its folder) is left greyed out.  */
+.row-actions .move-query:disabled {
+  color: var(--disabled);
+  cursor: default;
+}
+
+/*  Swatch of the background colour of the query: it shows the colour of its
+        row and opens the pastel palette.  */
+.row-actions .color-query {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border-mid);
+  border-radius: 2px;
+  background: transparent;
+}
+
+.row-actions .color-query:hover,
+.row-actions .color-query:focus-visible {
+  border-color: var(--fg);
+}
+
+/*  Star of a query or a script: it is dimmed while the item is not
+        highlighted and takes the gold of the marked items when it is.  */
+.row-actions .star-query {
+  padding: 0 1px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--disabled-strong);
+}
+
+.row-actions .star-query:hover,
+.row-actions .star-query:focus-visible {
+  color: var(--warn-3);
+}
+
+.row-actions .star-query.starred {
+  color: var(--warn-4);
+}
+
+#list-queries li.is-starred > .name {
+  font-weight: bold;
+}
+
+/*  The pastel colour paints the row of the list and nothing else, through
+        the custom property of the row, so the selection can be painted over
+        it. When that row is the open query the selection is dark grey with a
+        light frame, so the colour it has is still noticed.  */
+#list-queries li.has-color {
+  background: var(--row-color);
+}
+
+#list-queries li.has-color.selected {
+  background: var(--selected-bg);
+  outline: 1px solid var(--accent-border);
+  outline-offset: -1px;
+}
+
+/* Pastel palette that the swatch of a query opens. */
+#query-color-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-mid);
+  background: var(--bg);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+#query-color-popup button {
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+#query-color-popup button.chosen {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/*  The one that takes the colour away says so in words: it is not a colour,
+        it is the «no colour» option.  */
+#query-color-popup button.color-none {
+  width: auto;
+  padding: 0 4px;
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+/* Mark of the queries that another query reads as a table. */
+.mark-view {
+  color: var(--accent);
+  font-weight: bold;
+}
+
+/* --- 5. Views ------------------------------------------------------ */
+
+.view {
+  padding: 4px 6px 12px;
+}
+
+/* --- 5b. Welcome view: title, description and help ----------- */
+
+/*  Dashboard: a compact, editorial summary of the open project. It takes
+        the whole width of the view, however wide the window is, and uses the
+        same quiet palette as the rest of the program, with one blue rule and
+        the figures in a tabular monospaced face.  */
+.dashboard {
+  width: 100%;
+}
+
+.dashboard-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--accent);
+}
+
+.dashboard-head-title {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dashboard-kicker {
+  font-size: 9px;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.dashboard-head-title strong {
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-version {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  background: var(--accent-bg-3);
+  font-size: 10px;
+  color: var(--accent);
+}
+
+.dashboard-version b {
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+
+/*  File metadata strip: what was loaded, when it was modified, how long it
+        took to open and which format version it carries.  */
+.dashboard-file {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 6px;
+  margin: 7px 0 0;
+}
+
+.dashboard-file .file-item {
+  min-width: 0;
+  padding: 4px 9px 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.dashboard-file dt {
+  overflow: hidden;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-file dd {
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*  Figures of the project: a responsive grid of small cards.  */
+.dashboard-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+  gap: 6px;
+  margin: 6px 0 0;
+}
+
+/* Each figure: the small name on top and the big number below. */
+.dashboard .data {
+  min-width: 0;
+  padding: 4px 9px 5px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--surface);
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.dashboard .data:hover {
+  border-color: var(--accent-border);
+  box-shadow: 0 1px 3px var(--focus-glow);
+}
+
+.dashboard .data-name {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.dashboard .data-figure {
+  margin: 0;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+/*  Detail panels under the figures: the largest tables, the test coverage,
+       the field types, the structure and the maintenance figures.  */
+.dashboard-detail {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.dashboard-panel {
+  min-width: 0;
+  padding: 5px 9px 7px;
+  border: 1px solid var(--hairline);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.dashboard-panel h3 {
+  margin: 0 0 4px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.dashboard-bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-bars li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+  font-size: 10px;
+}
+
+.dashboard-bars .bar-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-bars .bar {
+  flex: 0 0 34%;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--surface-4);
+}
+
+.dashboard-bars .bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent-soft);
+}
+
+.dashboard-bars .bar-value {
+  flex: 0 0 6ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.dashboard-meter {
+  height: 8px;
+  margin: 3px 0 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-4);
+}
+
+.dashboard-meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--ok-3);
+}
+
+.dashboard-empty {
+  margin: 2px 0;
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+/*  Simple label/value rows for the structure and maintenance panels.  */
+.dashboard-metrics {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-metrics li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+  padding: 1px 0;
+  border-bottom: 1px dotted var(--hairline);
+  font-size: 10px;
+}
+
+.dashboard-metrics li:last-child {
+  border-bottom: 0;
+}
+
+.dashboard-metrics .metric-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard-metrics .metric-value {
+  flex: 0 0 auto;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+  color: var(--accent);
+}
+
+.dashboard-note {
+  margin: 4px 0 0;
+  font-size: 10px;
+}
+
+/*  Centred welcome block: the ASCII mark, the title and the message.  */
+.welcome-hero {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.welcome-hero pre {
+  margin: 0 auto;
+  overflow-x: auto;
+  font-family: monospace;
+  font-size: 1.2em;
+  line-height: 1.2em;
+  text-align: center;
+}
+
+.welcome-hero h2 {
+  margin: 4px auto 0;
+  text-align: center;
+}
+
+.welcome-hero p {
+  max-width: 980px;
+  margin: 8px auto 0;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/*  The table view takes the whole height available: the data grid reaches the status bar.  */
+#view-table:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+#view-table > .box-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+/*  The query and the script views fill the height available: below their
+        toolbars, the editing area takes whatever is left, down to the status
+        bar. Inside it the text box and the result are stacked (vertical) or
+        side by side (horizontal), with a handle to change the width.  */
+#view-query:not([hidden]),
+#view-script:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.split {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split[data-split="vertical"] {
+  flex-direction: column;
+}
+
+.split[data-split="horizontal"] {
+  flex-direction: row;
+}
+
+.split-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/*  Vertical mode: the editor keeps the height of its text box (stretched
+        by the user, as always) and the result takes the rest.  */
+.split-pane-editor {
+  flex: 0 0 auto;
+}
+
+.split-pane-result {
+  flex: 1 1 auto;
+}
+
+.split[data-split="vertical"] .split-pane-editor > * {
+  flex: none;
+}
+
+/*  Horizontal mode: the editor goes to the left with the width the handle
+        gives it, and the result takes the rest.  */
+.split[data-split="horizontal"] .split-pane-editor {
+  width: var(--split-editor, 480px);
+  max-width: calc(100% - 260px);
+  overflow: hidden;
+}
+
+.split[data-split="horizontal"] .split-pane-editor #query-sql,
+.split[data-split="horizontal"] .split-pane-editor #script-code {
+  flex: 1 1 auto;
+  height: auto !important;
+  min-height: 5em;
+  resize: none;
+}
+
+.split[data-split="horizontal"] .split-pane-editor #query-plan,
+.split[data-split="horizontal"] .split-pane-editor #script-plan,
+.split[data-split="horizontal"] .split-pane-editor #query-error,
+.split[data-split="horizontal"] .split-pane-editor #script-error {
+  max-height: 40%;
+  overflow: auto;
+}
+
+/*  The handle between the editor and the result: it is only there in
+        horizontal mode (in vertical mode the text box itself is resized).
+        Drag it, use the arrow keys when it has the focus, or double-click to
+        go back to the starting width.  */
+.split-handle {
+  flex: none;
+  width: 6px;
+  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.split[data-split="vertical"] .split-handle {
+  display: none;
+}
+
+.split-handle:hover,
+.split-handle:focus-visible,
+.split-handle.arrastrando {
+  background: var(--accent-bg);
+  outline: none;
+}
+
+/*  Parts of the editor and of the result that keep their natural height.  */
+#view-query #query-paginacion,
+#view-query #query-plan,
+#view-query #query-error,
+#view-script #script-paginacion,
+#view-script #script-plan,
+#view-script #script-error {
+  flex: none;
+}
+
+#view-query #query-result,
+#view-script #script-result {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+#view-query #query-result > *,
+#view-script #script-result > * {
+  flex: none;
+}
+
+#view-query #query-result .box-table,
+#view-script #script-result .box-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+/*  The name takes the width left by the copy button and the folder on the
+        first line; the description and the keywords share the second line in
+        two equal halves.  */
+#query-name,
+#script-name {
+  flex: 1 1 auto;
+  min-width: 10em;
+}
+
+#query-description,
+#query-keywords,
+#script-description,
+#script-keywords {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/*  One of the two equal halves of the second line of the editors.  */
+.toolbar .field-half {
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.toolbar .field-half > label {
+  flex: 0 0 auto;
+}
+
+.toolbar .field-half > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.toolbar label {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.sep {
+  width: 14px;
+}
+
+.derecha {
+  margin-left: auto;
+}
+
+/*  The hidden attribute wins over any author display (for example the query pagination bar, which is .toolbar).  */
+[hidden] {
+  display: none !important;
+}
+
+/* --- 5c. Summary views (all tables / all queries) - */
+
+#view-tables:not([hidden]),
+#view-queries:not([hidden]),
+#view-relations:not([hidden]),
+#view-dependencies:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+#view-tables > .box-table,
+#view-queries > .box-table,
+#view-relations > .box-table,
+#view-dependencies > .box-table {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+/*  These tables carry long text (descriptions, SQL, fields): it is allowed to wrap instead of stretching the summary horizontally.  */
+#view-tables .grid td.long,
+#view-queries .grid td.long {
+  max-width: 40ch;
+  white-space: normal;
+}
+
+/*  In the query summary, the views column has one direction per line («reads: …» / «read by: …»).  */
+#view-queries .grid td.views {
+  white-space: pre-line;
+}
+
+#view-tables .grid tr[data-table],
+#view-queries .grid tr[data-query] {
+  cursor: pointer;
+}
+
+/*  In the table summary, the fields column has one field per line (the text brings line breaks; pre-line respects them and still wraps lines that are too long). It is set after «largo» to win over it.  */
+#view-tables .grid td.fields {
+  white-space: pre-line;
+}
+
+/* --- 5d. Relationship matrix --------------------------------------- */
+
+/* The first column (the row table) stays fixed while scrolling. */
+.matriz th.row {
+  left: 0;
+  z-index: 2;
+}
+
+.matriz th.esquina {
+  left: 0;
+  z-index: 3;
+  color: var(--text-soft);
+  font-weight: normal;
+}
+
+/*  Table names of the rows and columns are links: they open that table.  */
+.matriz th button.link-table {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.matriz th button.link-table:hover,
+.matriz th button.link-table:focus-visible {
+  background: var(--accent-bg-2);
+}
+
+/*  Every cell: the row → column foreign keys and, in the view, the query count. It is allowed to wrap instead of stretching the matrix.  */
+.matriz td.cell {
+  max-width: 30ch;
+  white-space: normal;
+}
+
+.matriz td.with-relation {
+  background: var(--accent-bg-3);
+}
+
+.matriz div.rel {
+  white-space: nowrap;
+}
+
+.matriz div.queries {
+  margin-top: 2px;
+  color: var(--text-soft);
+}
+
+/* Pairs without a foreign key: only the count, no blue background. */
+.matriz div.queries.suelta {
+  color: var(--disabled-strong);
+}
+
+.matriz td.vacia {
+  color: var(--disabled);
+  text-align: center;
+}
+
+/* Encoded figures of each foreign key (n|n|n|n|n), in its cell. */
+.matriz div.figures {
+  margin-top: 2px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+}
+
+/*  In the view, every figure greater than 0 is a link: it generates the query that returns the counted rows and opens it.  */
+.matriz div.figures button.figure {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  color: var(--accent-strong);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.matriz div.figures button.figure:hover,
+.matriz div.figures button.figure:focus-visible {
+  background: var(--accent-bg-2);
+}
+
+/* --- 6. Data tables --------------------------------------------- */
+
+.box-table {
+  overflow: auto;
+  max-height: 55vh;
+  border: 1px solid var(--border-faint);
+}
+
+.grid {
+  border-collapse: collapse;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+.grid th,
+.grid td {
+  padding: 1px 5px;
+  border: 1px solid var(--border-faint);
+  text-align: left;
+  vertical-align: top;
+}
+
+.grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.grid td {
+  white-space: nowrap;
+}
+
+.grid td.count {
+  text-align: right;
+}
+
+.grid input {
+  width: 100%;
+  min-width: 5em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+}
+
+/*  In the table view the input is sized by its size attribute (all the content visible). When the table overflows the box, it shows a horizontal scrollbar.  */
+#view-table .grid input {
+  width: auto;
+}
+
+.grid .cell-null {
+  color: var(--disabled-strong);
+}
+
+/* Selected row (data table or query result): in grey. */
+.grid tr.row-selected td {
+  background: var(--surface-4);
+}
+
+/*  Table view, query results and fields dialogue: smaller font and lower cells to see more data.  */
+#view-table .grid,
+#query-result .grid,
+#dlg-fields .grid {
+  font-size: 10px;
+}
+
+#view-table .grid th,
+#view-table .grid td,
+#query-result .grid th,
+#query-result .grid td,
+#dlg-fields .grid th,
+#dlg-fields .grid td {
+  padding: 0 4px;
+  line-height: 1.15;
+}
+
+/*  In tables the row height is set by the input box; in results (text) it is matched with the line height (10 px × 1.4 ≈ 14 px + the collapsed border = 15 px, the same as table rows).  */
+#query-result .grid td {
+  line-height: 1.4;
+}
+
+#view-table .grid .btn-delete-row,
+#view-table .grid .btn-delete-field,
+#dlg-fields .grid .btn-delete-field {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  line-height: 1;
+}
+
+/*  One column per foreign key pointing at the table: how many rows of the other table bring each row. The number itself is the link to the query that lists them.  */
+#view-table .grid td.cell-origins {
+  white-space: nowrap;
+}
+
+#view-table .grid th.col-origins,
+#view-table .grid .count-origins {
+  color: var(--text-soft);
+}
+
+#view-table .grid button.link-origins,
+#view-table .grid button.link-relation {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#view-table .grid button.link-origins:hover,
+#view-table .grid button.link-origins:focus-visible,
+#view-table .grid button.link-relation:hover,
+#view-table .grid button.link-relation:focus-visible {
+  background: var(--accent-bg-2);
+}
+
+/* The «↗» link of a cell with a foreign key sits next to its value. */
+#view-table .grid button.link-relation {
+  margin-left: 4px;
+}
+
+/*  The description gives up space so the pagination stays on its right, on the same line, without wrapping into two rows.  */
+#table-description {
+  flex: 1 1 10em;
+  min-width: 6em;
+}
+
+/*  The table name takes the width left by the copy button and the folder.  */
+#table-name {
+  flex: 1 1 auto;
+  min-width: 10em;
+}
+
+/* --- 6b. Fields and metadata dialogue ------------------------------ */
+
+#dlg-fields {
+  width: min(980px, 96vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-fields::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-relations {
+  width: min(980px, 96vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-relations::backdrop {
+  background: var(--backdrop);
+}
+
+/* In the window the reminder is a bit more compact than in the view. */
+#dlg-relations .grid {
+  font-size: 10px;
+}
+
+/* Cardinality reminder, next to the header. */
+#dlg-relations-recordatorio p {
+  margin: 2px 0;
+}
+
+#dlg-csv,
+#dlg-table-csv {
+  width: min(760px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-csv::backdrop,
+#dlg-table-csv::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-csv #query-csv-text,
+#dlg-table-csv #table-csv-text {
+  min-height: 40vh;
+}
+
+/* Update-table window: import controls + paste box + report. */
+#dlg-update-table {
+  width: min(860px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-update-table::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-update-table #update-pasted {
+  width: 100%;
+  min-height: 22vh;
+}
+
+#dlg-update-table #update-log:empty {
+  display: none;
+}
+
+#dlg-update-table #update-log {
+  margin-top: 6px;
+}
+
+#dlg-update-table .row-log {
+  padding: 1px 0;
+}
+
+#dlg-update-table .detail-err {
+  margin: 0 0 2px 14px;
+  color: var(--err);
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+/* Merge-tables window: name + list of tables with checkboxes. */
+#dlg-merge-tables {
+  width: min(720px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-merge-tables::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-merge-tables #merge-name {
+  min-width: 18em;
+}
+
+#dlg-merge-tables .merge-list {
+  max-height: 42vh;
+  margin: 4px 0;
+  padding: 2px 6px;
+  overflow-y: auto;
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+}
+
+#dlg-merge-tables .merge-item {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+}
+
+#dlg-merge-tables .merge-item-name {
+  font-weight: bold;
+}
+
+#dlg-merge-tables .merge-item-meta {
+  color: var(--text-muted);
+}
+
+/* Create-table-from-result window: name + summary of the result. */
+#dlg-result-table {
+  width: min(600px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-result-table::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-result-table #result-table-name {
+  min-width: 18em;
+}
+
+#dlg-result-table #result-table-info {
+  overflow-wrap: anywhere;
+}
+
+#dlg-structure,
+#dlg-tables-structure {
+  width: min(760px, 94vw);
+  height: min(720px, 88vh);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/*  The window is one column: header on top, the JSON box taking the rest
+        and the toolbar at the bottom, so the box fits the size of the window.  */
+#dlg-structure[open],
+#dlg-tables-structure[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#dlg-structure::backdrop,
+#dlg-tables-structure::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-structure #structure-json-text,
+#dlg-structure #structure-fields-text,
+#dlg-tables-structure #tables-structure-json-text {
+  min-height: 0;
+  padding: 3px 4px;
+  border: 1px solid var(--border);
+  resize: none;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+#dlg-tables-structure #tables-structure-json-text {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+/*  The structure window has two columns: the JSON on the left and, on the
+        right, the list of fields to paste into a SELECT.  */
+#dlg-structure .structure-columns {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 0;
+}
+
+#dlg-structure .structure-json,
+#dlg-structure .structure-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+}
+
+#dlg-structure .structure-json {
+  flex: 1 1 0;
+}
+
+#dlg-structure .structure-fields {
+  flex: 0 0 230px;
+}
+
+#dlg-structure .structure-json > b,
+#dlg-structure .structure-fields > b {
+  font-weight: 600;
+}
+
+#dlg-structure #structure-json-text,
+#dlg-structure #structure-fields-text {
+  flex: 1 1 0;
+  width: 100%;
+}
+
+#dlg-structure #structure-fields-text {
+  white-space: pre;
+  overflow: auto;
+}
+
+/*  On a narrow screen the two columns go one above the other so the JSON
+        still has room.  */
+@media (max-width: 700px) {
+  #dlg-structure .structure-columns {
+    flex-direction: column;
+  }
+
+  #dlg-structure .structure-fields {
+    flex: 0 0 40%;
+  }
+}
+
+#dlg-settings {
+  width: min(640px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-settings::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-settings h3 {
+  margin: 8px 0 2px;
+}
+
+#dlg-settings input[type="number"] {
+  width: 6em;
+}
+
+/* --- 6b·2. Import column types dialogue ----------------------------- */
+
+#dlg-import-types {
+  width: min(900px, 96vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-import-types::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-import-types #table-import-types {
+  width: 100%;
+}
+
+#dlg-import-types .grid {
+  font-size: 10px;
+}
+
+#dlg-import-types .grid th,
+#dlg-import-types .grid td {
+  padding: 2px 4px;
+  line-height: 1.3;
+  text-align: left;
+}
+
+#dlg-import-types .grid td.column-name {
+  white-space: nowrap;
+}
+
+#dlg-import-types .grid .samples {
+  color: var(--text-muted);
+  max-width: 30ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*  A column whose detected type differs from the one of the field is marked.  */
+#dlg-import-types .grid tr.type-changed td {
+  background: var(--warn-bg);
+}
+
+#dlg-import-types select.column-type {
+  font: inherit;
+}
+
+/* --- 6c. Shared header of the modal windows ------------------- */
+
+.dlg-header {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+/*  Fields and metadata window: wider than its content asks for, so the
+       name, the description, the type, the foreign key and both directions of
+       the references fit side by side without cutting anything.  */
+#dlg-fields {
+  width: min(1180px, 94vw);
+}
+
+#dlg-fields #table-fields {
+  width: 100%;
+}
+
+/* --- 6d. Report windows (project tests and self-tests) ---- */
+
+#dlg-tests,
+#dlg-auto-test,
+#dlg-sibyl-test {
+  width: min(1100px, 96vw);
+  height: min(720px, 88vh);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/*  When open it is one column: header, result table with its scroll and the difference detail taking the rest.  */
+#dlg-tests[open],
+#dlg-auto-test[open],
+#dlg-sibyl-test[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#dlg-tests::backdrop,
+#dlg-auto-test::backdrop,
+#dlg-sibyl-test::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-tests .box-table,
+#dlg-auto-test .box-table,
+#dlg-sibyl-test .box-table {
+  flex: 0 1 auto;
+  max-height: 42vh;
+}
+
+#tests-table tr[data-name] {
+  cursor: pointer;
+}
+
+#tests-table td.mono,
+#auto-test-table td.mono,
+#sibyl-test-table td.mono {
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+.test-ok {
+  color: var(--ok);
+  font-weight: bold;
+}
+
+.test-fail {
+  color: var(--err);
+  font-weight: bold;
+}
+
+.test-skip {
+  color: var(--text-muted);
+}
+
+#tests-detail,
+#auto-test-detail,
+#sibyl-test-detail {
+  flex: 1 1 auto;
+  min-height: 3em;
+  margin: 0;
+  padding: 4px 6px;
+  overflow: auto;
+  border: 1px solid var(--border-soft);
+  background: var(--surface);
+  font:
+    11px ui-monospace,
+    Consolas,
+    "Courier New",
+    monospace;
+  white-space: pre-wrap;
+}
+
+/* --- 6d·2. Search by name, description or keywords ---------------- */
+
+#dlg-keyword-search {
+  width: min(900px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-keyword-search::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-keyword-search #keyword-search-input {
+  flex: 1 1 auto;
+  min-width: 16em;
+}
+
+#dlg-keyword-search .keyword-results {
+  max-height: 55vh;
+}
+
+/* --- 6d·4. Header menu windows (files and tests) ------------------- */
+
+#dlg-files-menu,
+#dlg-tests-menu {
+  width: min(560px, 94vw);
+  max-height: min(88vh, 720px);
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-files-menu::backdrop,
+#dlg-tests-menu::backdrop {
+  background: var(--backdrop);
+}
+
+/*  One action per row: the icon and the label start at the same edge, so
+       the two windows read as a short menu.  */
+#dlg-files-menu .menu-actions,
+#dlg-tests-menu .menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+#dlg-files-menu .menu-actions > button,
+#dlg-tests-menu .menu-actions > button {
+  justify-content: flex-start;
+  width: 100%;
+  padding: 5px 6px;
+  text-align: left;
+}
+
+/* --- 6d·3. Description of the open query or script ----------------- */
+
+/*  The dialogue reads the description from the project, not from the
+        single-line box of the toolbar: that way it keeps the paragraphs and
+        the line breaks of a description that came in a project file.  */
+#dlg-description {
+  width: min(720px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-description::backdrop {
+  background: var(--backdrop);
+}
+
+/*  The box is editable: it keeps the whole text, with its paragraphs and
+        line breaks, and it can be enlarged by dragging its lower edge.  */
+#dlg-description .description-text {
+  display: block;
+  width: 100%;
+  height: 50vh;
+  min-height: 16em;
+  max-height: 65vh;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    12px/1.5 system-ui,
+    "Segoe UI",
+    Roboto,
+    Arial,
+    sans-serif;
+  resize: vertical;
+}
+
+#dlg-description .description-text::placeholder {
+  color: var(--text-soft);
+  font-style: italic;
+}
+
+/*  The eye that opens the dialogue sits to the right of the description
+        box, without taking width away from it when the toolbar wraps.  */
+#btn-query-description-view,
+#btn-script-description-view {
+  flex: 0 0 auto;
+}
+
+/* --- 6e. Search and replace window ----------------------------- */
+
+#dlg-search {
+  width: min(780px, 94vw);
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+}
+
+#dlg-search::backdrop {
+  background: var(--backdrop);
+}
+
+#dlg-search .grid {
+  width: 100%;
+  font-size: 10px;
+}
+
+/* Every row of the list goes to that cell of the table. */
+#search-results tr[data-row] {
+  cursor: pointer;
+}
+
+/* Matches are highlighted inside the value. */
+#search-results mark {
+  padding: 0;
+  background: var(--highlight);
+  color: inherit;
+}
+
+/*  A very long value does not stretch the window: it is trimmed with an ellipsis (the whole text stays in the cell title).  */
+#search-results .value {
+  max-width: 26em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*  The name and the description take their column; the split is fixed by the browser with the widths declared below.  */
+#dlg-fields .field-name,
+#dlg-fields .field-description {
+  width: 100%;
+}
+
+/* The dialogue checkboxes do not inherit the width of .grid input. */
+#dlg-fields .grid input[type="checkbox"] {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  vertical-align: middle;
+}
+
+/*  The foreign key carries the checkbox and, when ticked, the two combos; when space runs out, the second combo moves to the next line.  */
+#dlg-fields .field-fk-detail {
+  margin-left: 4px;
+}
+
+#dlg-fields select.field-fk-table,
+#dlg-fields select.field-fk-field {
+  max-width: 11em;
+  vertical-align: middle;
+}
+
+/*  Fixed column split: that way the foreign key (with its two combos) does not widen the window nor push the actions column out of sight.  */
+#dlg-fields #table-fields {
+  table-layout: fixed;
+}
+
+#dlg-fields #table-fields th:nth-child(1) {
+  width: 13%;
+}
+
+#dlg-fields #table-fields th:nth-child(2) {
+  width: 9%;
+}
+
+#dlg-fields #table-fields th:nth-child(3) {
+  width: 16%;
+}
+
+#dlg-fields #table-fields th:nth-child(4) {
+  width: 4%;
+}
+
+#dlg-fields #table-fields th:nth-child(5) {
+  width: 24%;
+}
+
+#dlg-fields #table-fields th:nth-child(6) {
+  width: 26%;
+}
+
+#dlg-fields #table-fields th:nth-child(7) {
+  width: 8%;
+}
+
+/*  The reverse view (who references this field) is read-only; with several, each one goes on its own line without leaving the column.  */
+#dlg-fields .col-fk-inversa {
+  overflow-wrap: anywhere;
+}
+
+#dlg-fields .col-fk-inversa div {
+  line-height: 1.25;
+}
+
+/* --- 7. Query editor ----------------------------------------- */
+
+#query-sql,
+#script-code,
+#query-csv-text,
+#import-pasted,
+#table-csv-text {
+  display: block;
+  width: 100%;
+  min-height: 8em;
+  padding: 3px 4px;
+  border: 1px solid var(--border);
+  resize: vertical;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+#query-plan {
+  margin: 4px 0;
+}
+
+#query-error,
+#script-error {
+  margin: 4px 0;
+  padding: 4px 6px;
+  border: 1px solid var(--err-2);
+  background: var(--err-bg);
+}
+
+#query-error pre,
+#script-error pre {
+  overflow-x: auto;
+  margin: 4px 0 0;
+  padding: 3px 4px;
+  border: 1px solid var(--err-border);
+  background: var(--bg);
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+/* Selector flotante de nombres para el editor de SQL. */
+#insert-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 8px));
+  max-height: 420px;
+  border: 1px solid var(--border-mid);
+  background: var(--bg);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+/*  El botón que abre la lista ocupa más ancho para que su desplegable
+        pueda enseñar los nombres y los títulos largos sin apretarlos.  */
+#btn-insert,
+#btn-script-insert {
+  justify-content: flex-start;
+  min-width: min(340px, 100%);
+  max-width: 100%;
+}
+
+#insert-search {
+  margin: 4px;
+  padding: 2px 4px;
+  font: inherit;
+}
+
+/*  Las solapas cambian la jerarquía de la lista: carpetas, dependencias o
+        tipos. La elegida se marca con una línea inferior.  */
+.insert-tabs {
+  display: flex;
+  gap: 2px;
+  margin: 0 4px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.insert-tab {
+  padding: 3px 8px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.insert-tab:hover,
+.insert-tab:focus-visible {
+  background: var(--accent-bg-3);
+}
+
+.insert-tab[aria-selected="true"] {
+  border-bottom-color: var(--text-2);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+#insert-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 4px;
+}
+
+.insert-group {
+  padding: 6px 6px 2px;
+  color: var(--text-soft);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.insert-row {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  min-width: 0;
+}
+
+.insert-toggle,
+.insert-pick {
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.insert-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  padding: 0;
+  color: var(--text-muted);
+}
+
+.insert-pick {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 4px;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+.insert-pick:hover,
+.insert-pick.active {
+  background: var(--accent-bg);
+}
+
+.insert-field {
+  padding-left: 22px;
+}
+
+.insert-type {
+  padding-right: 6px;
+  color: var(--text-faint);
+  font-size: 10px;
+}
+
+.insert-note {
+  padding: 3px 8px;
+  color: var(--text-soft);
+}
+
+/*  Una carpeta de la solapa de carpetas: encabeza el bloque de nombres
+        que se anidan debajo.  */
+.insert-folder {
+  margin: 5px 6px 1px;
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.insert-folder-block {
+  padding-left: 12px;
+}
+
+.insert-folder.insert-folder-nested {
+  margin-left: 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--rule-muted);
+  font-weight: 500;
+}
+
+.insert-folder-block-nested {
+  padding-left: 22px;
+}
+
+/*  Un rótulo dentro de una rama de dependencias y el bloque de objetos que
+        cuelgan de ella.  */
+.insert-subgroup {
+  padding: 3px 6px 1px;
+  color: var(--text-soft);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.insert-children {
+  margin-left: 10px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border-faint);
+}
+
+/* Desplegables de consultas relacionadas: las que leen la consulta abierta
+       como tabla y las que la abierta lee. */
+#related-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 340px;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--border-mid);
+  background: var(--bg);
+  box-shadow: 0 4px 14px var(--shadow);
+}
+
+.related-pick {
+  padding: 3px 8px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.related-pick:hover {
+  background: var(--accent-bg);
+}
+
+.related-group {
+  padding: 3px 8px 2px;
+  border-top: 1px solid var(--border-faint);
+  color: var(--text-soft);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.related-group:first-child {
+  border-top: 0;
+}
+
+/* --- 7b. Dependency tree ------------------------------------------- */
+
+.dependencies-box {
+  overflow: auto;
+}
+
+.dep-tree,
+.dep-children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dep-children {
+  margin-left: 14px;
+  border-left: 1px solid var(--border-faint);
+}
+
+.dep-node {
+  margin: 0;
+}
+
+.dep-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 4px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dep-row:hover {
+  background: var(--surface-5);
+}
+
+.dep-toggle,
+.dep-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  min-width: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: 9px;
+  line-height: 1;
+}
+
+.dep-toggle:hover,
+.dep-toggle:focus-visible {
+  color: var(--fg);
+}
+
+.dep-open {
+  display: inline-flex;
+  gap: 5px;
+  align-items: baseline;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.dep-open:hover .dep-name,
+.dep-open:focus-visible .dep-name {
+  text-decoration: underline;
+}
+
+.dep-kind {
+  flex: none;
+  padding: 0 3px;
+  border: 1px solid var(--border-soft);
+  border-radius: 4px;
+  color: var(--text-soft);
+  font-size: 8px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.dep-kind-table {
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.dep-kind-query {
+  border-color: var(--tag-purple-border);
+  color: var(--tag-purple);
+}
+
+.dep-kind-script {
+  border-color: var(--tag-green-border);
+  color: var(--tag-green);
+}
+
+.dep-name {
+  overflow: hidden;
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dep-count {
+  margin-left: auto;
+  color: var(--text-soft);
+  font-size: 9px;
+}
+
+.dep-cycle {
+  margin-left: auto;
+  color: var(--warn);
+  font-size: 9px;
+  font-style: italic;
+}
+
+#btn-dep-sources.active,
+#btn-dep-dependents.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* --- 8. Import panel ---------------------------------------- */
+
+#import-log {
+  margin-top: 6px;
+}
+
+#import-log .row-log {
+  padding: 1px 0;
+}
+
+#import-log .detail-err {
+  margin: 0 0 2px 14px;
+  color: var(--err);
+  font-family: ui-monospace, Consolas, "Courier New", monospace;
+}
+
+/* --- 9. Waiting window for imports, exports, saves and long runs -- */
+
+#busy-overlay {
+  position: fixed;
+  inset: 0;
+  width: fit-content;
+  height: fit-content;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+}
+
+#busy-overlay::backdrop {
+  background: var(--backdrop);
+}
+
+/*  The window fades in after a moment: an operation that ends at once (a
+       quick query, for example) closes it before it is seen, so only the ones
+       that take a while show the spinner. A CSS animation keeps its own time
+       while the main thread is busy, which a timer would not do.  */
+#busy-overlay,
+#busy-overlay::backdrop {
+  animation: busy-fade 140ms ease-out 160ms backwards;
+}
+
+@keyframes busy-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+#busy-overlay .busy-box {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: min(560px, 92vw);
+  padding: 12px 18px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  box-shadow: 0 4px 16px var(--shadow-strong);
+  font-weight: bold;
+}
+
+#busy-overlay .busy-spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--border-soft);
+  border-top-color: var(--text-2);
+  border-radius: 50%;
+  animation: busy-spin 0.8s linear infinite;
+}
+
+@keyframes busy-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* --- 7b·2. Parameters of queries and scripts ----------------------- */
+
+/*  Bar of drop-down filters above the results (below the pagination bar):
+        one control per {{ … }} parameter of the query or script. Each control
+        carries a header with the name of the field it filters; changing a
+        value runs the query or the script again. The bar is painted when the
+        query or the script runs, never before.  */
+.params-bar {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px 14px;
+  padding: 2px 0;
+}
+
+.params-bar[hidden] {
+  display: none;
+}
+
+.params-bar .param {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.params-bar .param-head {
+  overflow: hidden;
+  max-width: 36ch;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.params-bar select {
+  max-width: 42ch;
+}
+
+.params-bar .param-error {
+  color: var(--err-3);
+  font-size: 11px;
+}
+
+#view-query #query-params,
+#view-script #script-params {
+  flex: none;
+}

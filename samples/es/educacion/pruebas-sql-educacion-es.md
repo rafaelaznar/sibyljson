@@ -4,7 +4,7 @@ Documento generado a partir de `pruebas-sql-educacion.json`.
 
 **Contenido:** 8 tablas · 308 consultas · 39 scripts.
 
-> Carga `pruebas-sql-educacion.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
+> Carga `pruebas-sql-educacion.json` con el botón **Datos** de sibylmarkdown para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
 ## Consultas
 

@@ -6,11 +6,11 @@ https://rafaelaznar.github.io/sibyljson/
 
 **Planilandia** is a viewer for the results of marked queries and scripts. It allows for **exporting** results to **SVG** format. Sample files can be opened to test the program.
 
-**Markilandia** is a Markdown editor where you **edit** a document with the possibility of adding data from a query or a script created in a **SIBYLJSON** project. It also allows you to **preview** Markdown files with the data. The project comes with **example files** that serve as tests.
+**sibylmarkdown** is a Markdown editor where you **edit** a document with the possibility of adding data from a query or a script created in a **SIBYLJSON** project. It also allows you to **preview** Markdown files with the data. The project comes with **example files** that serve as tests.
 
 ## Philosophy
 
-* Concerning the architecture, the project is designed modularly, sharing the same code between sibyljson, markilandia and planilandia. The project is designed to be **easily maintainable** and **easily extendable**. The sources live in `src/` as independent scripts, and the three entry pages (`index.html`, `planilandia.html` and `markilandia.html`) load them directly with `<script defer>` tags. There is **no build step** and no generated copy: what the server publishes is exactly what is edited. The project is served over HTTP, so the example projects under `samples/` can be read with `fetch`.
+* Concerning the architecture, the project is designed modularly, sharing the same code between sibyljson, sibylmarkdown and planilandia. The project is designed to be **easily maintainable** and **easily extendable**. The sources live in `src/` as independent scripts, and the three entry pages (`index.html`, `planilandia.html` and `sibylmarkdown.html`) load them directly with `<script defer>` tags. There is **no build step** and no generated copy: what the server publishes is exactly what is edited. The project is served over HTTP, so the example projects under `samples/` can be read with `fetch`.
 * Never access the Internet under any circumstances.
 * Do not use local storage: operate everything in the browser's memory.
 * Simplify processes and the interface.
@@ -28,14 +28,14 @@ The sources live in `src/`:
 * `src/sibyljson/engine/` is the canonical engine shared by the three applications.
 * `src/sibyljson/ui/` is sibyljson's interface.
 * `src/planilandia/ui/` is planilandia's viewer-specific interface; the rest of its UI is shared with sibyljson.
-* `src/markilandia/` is markilandia's Markdown application.
+* `src/sibylmarkdown/` is sibylmarkdown's Markdown application.
 * `samples/` holds the six example projects (`es` and `en`), which the sample buttons load from there.
 
 The three entry pages are plain HTML that load the modules from `src/` with `<script defer>` tags, in order:
 
 * `index.html` — sibyljson.
 * `planilandia.html` — planilandia.
-* `markilandia.html` — markilandia.
+* `sibylmarkdown.html` — sibylmarkdown.
 
 There is nothing to build. Publish the repository root, including `src/` and `samples/`. Any static server works, for example:
 
@@ -43,7 +43,7 @@ There is nothing to build. Publish the repository root, including `src/` and `sa
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/> for sibyljson, <http://localhost:8000/planilandia.html> for planilandia and <http://localhost:8000/markilandia.html> for markilandia. Planilandia and markilandia always use sibyljson's engine, never a copy.
+Then open <http://localhost:8000/> for sibyljson, <http://localhost:8000/planilandia.html> for planilandia and <http://localhost:8000/sibylmarkdown.html> for sibylmarkdown. Planilandia and sibylmarkdown always use sibyljson's engine, never a copy.
 
 Served over HTTP, the sample buttons read the chosen file from `samples/` with `fetch`. From `file://` the browser cannot read it, so the button opens the system file window and the user chooses the example JSON (for example `samples/es/educacion/pruebas-sql-educacion-es.json`).
 

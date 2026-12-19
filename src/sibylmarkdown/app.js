@@ -1,6 +1,6 @@
-/* markilandia · application (markilandia.html 15460-18933) */
+/* sibylmarkdown · application (sibylmarkdown.html 15460-18933) */
 /* ==========================================================================
-   markilandia — reports in Markdown with sibyljson data
+   sibylmarkdown — reports in Markdown with sibyljson data
    Markdown editing, style templates, data embeds and export to Word / HTML.
    The SQL and script engines are the ones of sibyljson (embedded above).
    ========================================================================== */
@@ -9,7 +9,7 @@
   'use strict';
 
   const TOAST_MS = 2200;
-  const ENGINE = window.markilandiaEngine || null;
+  const ENGINE = window.sibylmarkdownEngine || null;
 
   /* ------------------------------------------------------------------------
      Font stacks. Word and the browser both read the first available family.
@@ -405,9 +405,9 @@
      Sample document.
      ------------------------------------------------------------------------ */
 
-  const SAMPLE_MARKDOWN = `# Informe markilandia
+  const SAMPLE_MARKDOWN = `# Informe sibylmarkdown
 
-**markilandia** sirve para escribir informes en Markdown y embeber en ellos los
+**sibylmarkdown** sirve para escribir informes en Markdown y embeber en ellos los
 resultados de las tablas, consultas y scripts de un proyecto de **sibyljson**.
 El resultado se ve en la vista previa y se exporta a Word o HTML con el mismo
 estilo de la plantilla.
@@ -457,7 +457,7 @@ Se pueden añadir opciones separadas por barras verticales:
 Desde **Plantilla** puedes descargar el informe en Word, en HTML o en Markdown.
 En Word y en HTML los grids se exportan como tablas normales del documento; el
 archivo \`.md\` conserva las inserciones para poder seguir editándolo en
-markilandia.
+sibylmarkdown.
 `;
 
   /* ------------------------------------------------------------------------
@@ -1960,7 +1960,7 @@ markilandia.
       return embedCache.get(key);
     }
     const promise = computeEmbed(directive).catch((error) => {
-      console.error('markilandia: could not resolve an embed.', error);
+      console.error('sibylmarkdown: could not resolve an embed.', error);
       return noticeHtml('error', t('embed.errorTitle'), error && error.message ? error.message : String(error));
     });
     embedCache.set(key, promise);
@@ -2004,7 +2004,7 @@ markilandia.
     invalidateEditorLayout();
     if (prepared.directives.length > 0) {
       fillEmbeds(prepared.directives, generation).catch((error) => {
-        console.error('markilandia: could not fill the embeds.', error);
+        console.error('sibylmarkdown: could not fill the embeds.', error);
       });
     }
     if (state.mode === 'split') {
@@ -2292,7 +2292,7 @@ markilandia.
         : ENGINE.Persistence.parseProject(await file.text());
       applyProjectResult(result, file.name || '');
     } catch (error) {
-      console.error('markilandia: could not load the project.', error);
+      console.error('sibylmarkdown: could not load the project.', error);
       showDataErrors([error && error.message ? error.message : String(error)]);
       showToast(t('toast.dataError'));
     }
@@ -2648,7 +2648,7 @@ markilandia.
       downloadBlob(new Blob([doc], { type: 'text/html;charset=utf-8' }), `${base}.html`);
       showToast(t('toast.exported'));
     } catch (error) {
-      console.error('markilandia: export failed.', error);
+      console.error('sibylmarkdown: export failed.', error);
       showToast(t('toast.exportError'));
     }
   };
@@ -2666,7 +2666,7 @@ markilandia.
       try {
         await writable.abort();
       } catch (abortError) {
-        console.warn('markilandia: could not abort the failed file write.', abortError);
+        console.warn('sibylmarkdown: could not abort the failed file write.', abortError);
       }
       throw error;
     }
@@ -2701,7 +2701,7 @@ markilandia.
       if (error.name === 'AbortError') {
         return;
       }
-      console.error('markilandia: save failed.', error);
+      console.error('sibylmarkdown: save failed.', error);
       showToast(t('toast.saveError'));
     }
   };
@@ -2715,7 +2715,7 @@ markilandia.
       await saveToHandle(currentFileHandle);
       showToast(t('toast.saved'));
     } catch (error) {
-      console.error('markilandia: save failed.', error);
+      console.error('sibylmarkdown: save failed.', error);
       showToast(t('toast.saveError'));
     }
   };
@@ -2754,7 +2754,7 @@ markilandia.
       if (error.name === 'AbortError') {
         return;
       }
-      console.error('markilandia: open failed.', error);
+      console.error('sibylmarkdown: open failed.', error);
       showToast(t('toast.openError'));
     }
   };
@@ -2769,7 +2769,7 @@ markilandia.
       applyDocument(file.name, text);
       showToast(t('toast.opened'));
     } catch (error) {
-      console.error('markilandia: open failed.', error);
+      console.error('sibylmarkdown: open failed.', error);
       showToast(t('toast.openError'));
     } finally {
       el.openFileInput.value = '';
@@ -3213,7 +3213,7 @@ markilandia.
   };
 
   /* Small self-test battery for the nested folder support. It is run by hand
-     from the console (markilandia.selfTest()) and does not need any window. */
+     from the console (sibylmarkdown.selfTest()) and does not need any window. */
   const selfTest = () => {
     const results = [];
     const assert = (condition, message) => {
@@ -3477,7 +3477,7 @@ markilandia.
   };
 
   /* Public API for automation and tests. */
-  window.markilandia = {
+  window.sibylmarkdown = {
     get state() {
       return state;
     },

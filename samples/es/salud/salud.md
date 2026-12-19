@@ -1,6 +1,6 @@
 # Informe de ejemplo · Salud
 
-> Ejemplo de **markilandia** con el proyecto `pruebas-sql-salud.json`.
+> Ejemplo de **sibylmarkdown** con el proyecto `pruebas-sql-salud.json`.
 > Carga ese archivo con el botón **Datos** antes de abrir o previsualizar este informe.
 
 Este documento recorre las tablas, consultas y scripts del proyecto de ejemplo y
@@ -124,7 +124,7 @@ con el nombre del campo** que filtra o con la **etiqueta** escrita tras una barr
 vertical (y la opción **«Todos»** cuando el origen tiene varias filas) y, al cambiar el valor, recalculan el resultado. La barra no
 aparece hasta que la consulta o el script se ejecuta. El primer valor es el
 valor por defecto: es el que usan las pruebas del proyecto, las vistas, los
-scripts que leen la consulta y los informes de markilandia (por eso las tablas
+scripts que leen la consulta y los informes de sibylmarkdown (por eso las tablas
 de esta página muestran ese valor).
 
 El contenido de `{{ … }}` puede ser:

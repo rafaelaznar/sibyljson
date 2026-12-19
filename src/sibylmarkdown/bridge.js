@@ -1,6 +1,6 @@
-/* markilandia · bridge to the canonical sibyljson engine */
+/* sibylmarkdown · bridge to the canonical sibyljson engine */
 "use strict";
-window.markilandiaEngine = {
+window.sibylmarkdownEngine = {
   Utils, I18n, Model, Persistence, Search,
   SqlLexer, SqlParser, SqlValidator, SqlViews, SqlPlanner,
   SqlExecutor, SqlEngine, SqlParams, ProjectGraph, ScriptRunner,

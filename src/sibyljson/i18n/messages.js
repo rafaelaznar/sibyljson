@@ -2863,7 +2863,7 @@
       },
     };
 
-/* Keys used by planilandia and markilandia, not by sibyljson itself. */
+/* Keys used by planilandia and sibylmarkdown, not by sibyljson itself. */
 Object.assign(window.sibyljson.messages.en, {
   "descriptionPreview.readOnlyHint": "Read-only view: the file is not modified; you can copy the description.",
   "queries.insertNoFieldResults": "No field matches “{text}”.",

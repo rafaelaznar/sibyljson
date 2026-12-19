@@ -1,6 +1,6 @@
 # Sample report · Education
 
-> A **markilandia** sample using the `pruebas-sql-educacion.json` project.
+> A **sibylmarkdown** sample using the `pruebas-sql-educacion.json` project.
 > Load that file with the **Data** button before opening or previewing this report.
 
 This document goes through the tables, queries and scripts of the sample project
@@ -125,7 +125,7 @@ drop-down carries a **header with the name of the field** it filters or with the
 they recalculate the result. The bar is not shown until the query or the script
 runs. The first value is the default one: it is the value used
 by the project tests, the views, the scripts that read the query and the
-markilandia reports (that is why the tables of this page show it).
+sibylmarkdown reports (that is why the tables of this page show it).
 
 The content of `{{ … }}` may be:
 

@@ -4,7 +4,7 @@ Documento generado a partir de `pruebas-sql-empresa-es.json`.
 
 **Contenido:** 23 tablas · 577 consultas · 47 scripts.
 
-> Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de markilandia para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
+> Carga `pruebas-sql-empresa-es.json` con el botón **Datos** de sibylmarkdown para que las incrustaciones de este documento ejecuten cada consulta y script y muestren su resultado.
 
 ## Consultas
 

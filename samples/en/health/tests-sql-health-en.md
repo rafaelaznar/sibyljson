@@ -4,7 +4,7 @@ Document generated from `tests-sql-health.json`.
 
 **Contents:** 20 tables · 360 queries · 42 scripts.
 
-> Load `tests-sql-health.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
+> Load `tests-sql-health.json` with the **Data** button in sibylmarkdown so that the embeds in this document run each query and script and show their result.
 
 ## Queries
 

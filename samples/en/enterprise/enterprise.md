@@ -1,6 +1,6 @@
 # Sample report · Enterprise management
 
-> A **markilandia** sample using the enterprise management project. Load the JSON project with the **Data** button before opening or previewing this report.
+> A **sibylmarkdown** sample using the enterprise management project. Load the JSON project with the **Data** button before opening or previewing this report.
 
 The sample is a normalised commercial database: catalogues, purchasing, sales, invoicing, deliveries and payments. It is deliberately large enough to exercise joins, aggregation, subqueries, set operations, views, parameters and **PIVOT**.
 
@@ -148,5 +148,5 @@ The PIVOT section of the project covers every clause of the grammar: axes, measu
 
 The expected results are stored as tests in the project. They were also checked with SQLite: 408 of the 418 SQLite-compatible queries match exactly, the 40 original scripts match and the 7 new Sibyl examples are checked against their asserted result; the remaining 10 differences are documented dialect details (numeric text, boolean vs number, INTERSECT precedence and duplicate column names). The other 81 queries use PIVOT or syntax that SQLite does not implement. See `verification-sqlite.md`.
 
-The project has 546 asserted tests (499 queries and 47 scripts). Open it in sibyljson or markilandia and use the **Tests** button to run the whole battery.
+The project has 546 asserted tests (499 queries and 47 scripts). Open it in sibyljson or sibylmarkdown and use the **Tests** button to run the whole battery.
 

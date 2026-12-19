@@ -4,7 +4,7 @@ Documento generado a partir de `pruebas-sql-salud.json`.
 
 **Contenido:** 20 tablas · 360 consultas · 42 scripts.
 
-> Carga `pruebas-sql-salud.json` con el botón **Datos** de markilandia para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
+> Carga `pruebas-sql-salud.json` con el botón **Datos** de sibylmarkdown para que las inserciones de este documento ejecuten cada consulta y cada script y muestren su resultado.
 
 ## Consultas
 

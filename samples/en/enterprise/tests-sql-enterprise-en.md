@@ -4,7 +4,7 @@ Document generated from `tests-sql-enterprise-en.json`.
 
 **Contents:** 23 tables · 577 queries · 47 scripts.
 
-> Load `tests-sql-enterprise-en.json` with the **Data** button in markilandia so that the embeds in this document run each query and script and show their result.
+> Load `tests-sql-enterprise-en.json` with the **Data** button in sibylmarkdown so that the embeds in this document run each query and script and show their result.
 
 ## Queries
 

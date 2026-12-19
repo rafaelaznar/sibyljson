@@ -1,6 +1,6 @@
 # Informe de ejemplo · Gestión empresarial
 
-> Un ejemplo de **markilandia** que usa el proyecto de gestión empresarial. Carga el proyecto JSON con el botón **Datos** antes de abrir o previsualizar este informe.
+> Un ejemplo de **sibylmarkdown** que usa el proyecto de gestión empresarial. Carga el proyecto JSON con el botón **Datos** antes de abrir o previsualizar este informe.
 
 El ejemplo es una base de datos comercial normalizada: catálogos, compras, ventas, facturación, entregas y pagos. Es deliberadamente grande para ejercitar reuniones, agregación, subconsultas, operaciones de conjuntos, vistas, parámetros y **PIVOT**.
 
@@ -148,5 +148,5 @@ La sección PIVOT del proyecto cubre todas las cláusulas de la gramática: ejes
 
 Los resultados esperados se guardan como pruebas en el proyecto. También se comprobaron con SQLite: 408 de las 418 consultas compatibles con SQLite coinciden exactamente, los 40 scripts originales coinciden y los 7 ejemplos nuevos de Sibyl se comprueban contra su resultado asertado; las 10 diferencias restantes son detalles documentados del dialecto (texto numérico, booleano frente a número, precedencia de INTERSECT y nombres de columna duplicados). Las otras 81 consultas usan PIVOT o sintaxis que SQLite no implementa. Véase `verification-sqlite.md`.
 
-El proyecto tiene 546 pruebas con resultado esperado (499 consultas y 47 scripts). Ábrelo en sibyljson o markilandia y usa el botón **Pruebas** para ejecutar toda la batería.
+El proyecto tiene 546 pruebas con resultado esperado (499 consultas y 47 scripts). Ábrelo en sibyljson o sibylmarkdown y usa el botón **Pruebas** para ejecutar toda la batería.
 
